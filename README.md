@@ -74,6 +74,6 @@ npm start
 | `npm run beta:win` | Папка игры для Windows x64 в `dist` |
 | `npm run installer:win` | Установщик для Windows x64. Требуются Windows и NSIS 3 с `makensis.exe` в PATH или в переменной `MAKENSIS` |
 
-[Как участвовать в разработке](CONTRIBUTING.md) · [Сообщить об ошибке](https://github.com/dertoofficial/Cronakin/issues/new/choose)
+[Как участвовать в разработке](CONTRIBUTING.md) · [Сообщить об ошибке](https://github.com/dertoofficial/Cronakin/issues/new/choose) · [Авторские права и лицензия](LICENSE)
 
 Создатель и руководитель проекта — **kunov**. Веб-шрифты распространяются на условиях SIL Open Font License. [Golos Text](site/fonts/golos-text-LICENSE.txt) · [Russo One](site/fonts/russo-one-LICENSE.txt)
