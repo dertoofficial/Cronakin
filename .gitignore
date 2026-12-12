@@ -1,0 +1,12 @@
+node_modules/
+dist/
+screenshots/
+matches/
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+/txt/ai/
+/txt/trash/
+/txt/info/

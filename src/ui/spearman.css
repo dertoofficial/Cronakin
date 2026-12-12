@@ -1,0 +1,21 @@
+:root .sprite[data-kind="spear"],
+:root .sprite[data-kind="spear"][data-motion] {
+  background: url("../../assets/spearman-animations-v2.webp") no-repeat 0 var(--spear-row,var(--spear-idle-row)) / 600% 2100%;
+  animation: none;
+}
+.board-preview[data-action="vault"] { color: #caede7; }
+.sprite[data-kind="spear"][data-flip="true"] { scale: -1 1; }
+#skills .ui-icon[data-icon="vault"] { --row: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #map-objects .sprite[data-kind="spear"] { animation: spear-motion 1.6s step-end infinite; }
+  #map-objects .sprite[data-kind="spear"][data-spear-motion] { animation: spear-motion var(--spear-duration) step-end both; }
+  @keyframes spear-motion {
+    0% { background-position-x: 0; }
+    16.67% { background-position-x: 20%; }
+    33.33% { background-position-x: 40%; }
+    50% { background-position-x: 60%; }
+    66.67% { background-position-x: 80%; }
+    83.33%, 100% { background-position-x: 100%; }
+  }
+}

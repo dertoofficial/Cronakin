@@ -1,0 +1,97 @@
+/* Shared court colours. Faction colours identify players, violet is reserved for mana. */
+:root {
+  --court: #222536;
+  --court-deep: #181b2a;
+  --court-raised: #30354b;
+  --surface: var(--court);
+  --surface-light: var(--court-raised);
+  --surface-inset: var(--court-deep);
+  --royal: #405edd;
+  --royal-deep: #2d4099;
+  --iron: var(--court);
+  --rivets: #535c78;
+  --parchment: #faf8ff;
+  --elixir: #cf88e5;
+  --brass: #889bff;
+  --ink: #f9f9ff;
+  --muted: #c3cae1;
+  --button: #383f5c;
+  --button-edge: #525c80;
+  --button-hover: #475178;
+  --primary: var(--royal);
+  --primary-edge: #738bff;
+  --primary-hover: #506eeb;
+  --shadow: #161826;
+}
+dialog::backdrop { background: #111322ba; }
+button:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible,
+input:focus-visible, select:focus-visible { outline: 3px solid #aabaff; outline-offset: 3px; }
+
+:is(#settings-dialog, #skip-dialog, #counter-dialog, #tech-dialog) {
+  color: var(--ink);
+  background: var(--court);
+  border: 1px solid var(--rivets);
+  border-top: 3px solid var(--royal);
+  border-radius: 9px;
+  box-shadow: inset 0 1px #eee9ca2b, 0 4px 0 #15232e, 0 14px 46px #111c2bc4;
+  padding: clamp(16px, 3vw, 28px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+:is(#settings-dialog, #skip-dialog, #counter-dialog) { width: min(430px, calc(100% - 24px)); }
+:is(#settings-dialog, #skip-dialog, #counter-dialog, #tech-dialog) h2 {
+  color: var(--parchment); font: 750 clamp(1.3rem, 3vw, 1.85rem)/1.1 Georgia, serif;
+}
+:is(#settings-dialog, #skip-dialog, #counter-dialog, #tech-dialog) .quiet-button {
+  min-height: 40px;
+  border: 1px solid var(--rivets); background: var(--button); border-radius: 6px;
+  box-shadow: inset 0 1px #b9d2de26, 0 2px var(--shadow);
+}
+:is(#settings-dialog, #skip-dialog, #counter-dialog, #tech-dialog) .quiet-button:hover { background: var(--button-hover); }
+:is(#skip-dialog, #counter-dialog) .dialog-actions { margin-top: 18px; gap: 10px; }
+#skip-text, #counter-preview { line-height: 1.5; }
+#settings-dialog .turn-warning-setting {
+  margin-top: 22px; justify-content: space-between; padding-top: 16px;
+  border-top: 1px solid #7792a04d;
+}
+#settings-dialog #warning-explanation { margin: 6px 54px 0 0; line-height: 1.5; }
+
+#tech-dialog { width: min(860px, calc(100% - 20px)); }
+#tech-dialog > header { padding-bottom: 12px; border-bottom: 1px solid #7b919f57; }
+#tech-dialog .research-compass { width: 100%; }
+#tech-dialog .research-compass .crest { width: 42px; height: 46px; }
+#tech-dialog .research-compass button {
+  min-height: 62px; padding: 6px 2px; border-color: #506573; border-radius: 9px;
+  background: var(--court-raised);
+}
+#tech-dialog .research-compass button[aria-pressed=true] {
+  border-color: var(--mark); box-shadow: inset 0 -3px color-mix(in srgb, var(--mark) 45%, transparent), 0 3px var(--shadow);
+}
+#tech-dialog .research-compass button .ui-icon { width: 36px; }
+#tech-dialog .research-detail { min-width: 0; }
+#tech-dialog .research-upgrade { background: var(--court-deep); border-left-color: var(--accent); }
+#tech-dialog .research-paths { align-items: start; }
+#tech-dialog .research-paths li { border-radius: 5px; background: var(--court-raised); }
+#tech-dialog .research-paths button { min-height: 36px; }
+@media (min-width: 780px) {
+  #tech-dialog[open] {
+    display: grid; grid-template-columns: minmax(245px, .74fr) minmax(0, 1.26fr);
+    column-gap: 24px; align-items: start;
+  }
+  #tech-dialog > header { grid-column: 1 / -1; margin-bottom: 18px; }
+  #tech-dialog .research-compass { align-self: start; margin: 0; gap: 5px; }
+  #tech-dialog .research-upgrade { grid-template-columns: 1fr; }
+  #tech-dialog .research-compass button strong { font-size: .8rem; }
+}
+@media (max-width: 480px) {
+  #tech-dialog .research-compass { margin-block: 10px; }
+  #tech-dialog .research-compass button { min-height: 51px; }
+  #tech-dialog .research-compass button .ui-icon { width: 26px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #settings-dialog input::before { transition: transform 140ms ease-out; }
+}
+@media (forced-colors: active) {
+  #settings-dialog .turn-warning-setting input { appearance: auto; }
+  #settings-dialog .turn-warning-setting input::before { display: none; }
+}

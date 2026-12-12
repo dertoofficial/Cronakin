@@ -1,0 +1,68 @@
+/* The board, overlays, and picking all share the same 1120 × 720 projection. */
+#game-screen .arena {
+  --board-headroom: calc(var(--hud-top, 76px) * .63);
+  --board-footroom: calc(var(--hud-bottom, 170px) * .68);
+  --board-height: max(120px, calc(100dvh - var(--board-headroom) - var(--board-footroom)));
+  background: radial-gradient(ellipse at 44% 43%, #42697a 0%, #345a6d 47%, #253e54 100%);
+}
+#game-screen .board-frame {
+  inset: var(--board-headroom) 0 var(--board-footroom);
+  height: auto;
+  background: transparent;
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+#game-screen .board-frame.can-pan { touch-action: none; }
+#game-screen .board-frame { overflow: clip; overflow-anchor: none; touch-action: none; }
+#game-screen .board-frame .map-surface {
+  --overview-width: min(100%, var(--board-height) * 1.555556);
+  width: calc(var(--overview-width) * var(--zoom-scale, 1));
+  position: absolute;
+  top: 50%; left: 50%;
+  margin: 0;
+  transform: translate(-50%,-50%);
+}
+#game-screen .piece {
+  background: radial-gradient(ellipse 34% 11% at 50% 84%, #2b393838 0 78%, transparent 100%);
+}
+#game-screen .piece.ready:not(.selected)::before {
+  bottom: 8%; width: 72%; height: 19%;
+  border: 1px solid #a5ca92;
+  border-bottom: 2px solid #d5e9b6;
+  background: #73996536;
+  box-shadow: 0 1px 1px #354a3f;
+  animation: none;
+}
+#game-screen .piece.ready:not(.selected) .sprite:not([data-motion]) {
+  filter: drop-shadow(0 -1px 0 #e5f0bf9c);
+}
+#game-screen .piece.friendly.spent .sprite:not([data-motion]) {
+  opacity: .72; filter: saturate(.35) brightness(.93);
+}
+#game-screen .piece.selected::before {
+  width: 86%; height: 23%; bottom: 7%;
+  border: 2px solid #f2d993;
+  box-shadow: 0 1px 2px #4e4435; background: #bfa8592a;
+}
+#game-screen .board-preview::before {
+  /* The boot anchor is 79% from the top; outline exactly one projected cell. */
+  inset: auto; top: 53%; left: 1.65%; width: 96.7%; height: 52.1%;
+  border: 0; border-radius: 0; background: currentColor;
+  clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 6%,6% 50%,50% 94%,94% 50%,50% 6%);
+}
+#game-screen .board-preview[data-action="climb"]::before { margin-top: -37.2%; }
+#game-screen .preview-label {
+  border: 0; border-bottom: 2px solid currentColor; border-radius: 4px;
+  background: #273943f5; padding: 3px 7px; line-height: 1.2;
+  box-shadow: 0 2px 3px #1a292d4a;
+}
+#game-screen .cell:focus-visible {
+  background: #f1e4a654;
+  box-shadow: inset 0 0 0 2px #fff1bd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #game-screen #board-guide[data-summon="true"] {
+    animation: summon-zone 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes summon-zone { from { opacity: .72; } to { opacity: .98; } }
+}

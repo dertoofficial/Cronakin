@@ -1,0 +1,26 @@
+{
+  "name": "cronakin",
+  "productName": "Cronakin",
+  "description": "Turn-based kingdom tactics with pixel art, unit decks and a technology tree.",
+  "author": "kunov",
+  "license": "UNLICENSED",
+  "homepage": "https://dertoofficial.github.io/Cronakin/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dertoofficial/Cronakin.git"
+  },
+  "version": "1.0.0-beta.3",
+  "private": true,
+  "type": "module",
+  "main": "desktop.mjs",
+  "scripts": {
+    "start": "node serve.mjs",
+    "desktop": "electron .",
+    "site:build": "node tools/build-site.mjs",
+    "beta:win": "node tools/package-beta.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.0",
+    "electron": "45.5.0"
+  }
+}

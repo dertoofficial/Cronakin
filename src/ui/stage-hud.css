@@ -1,0 +1,144 @@
+/* Edge controls reserve space for the map. The hand and treasury share one dock. */
+#game-screen {
+  --edge: clamp(10px,1.5vw,25px);
+  --tool-size: clamp(40px,calc(4vw * var(--ui-scale, 1)),calc(58px * var(--ui-scale, 1)));
+  --hud-top: 80px;
+  --hud-bg: #253b49;
+  --hud-border: #69818c;
+  --hud-shadow: #1b2b37;
+}
+#game-screen .hud-button {
+  border: 2px solid #7e94a0; background: linear-gradient(#456377,#304b60);
+  box-shadow: inset 0 1px #c2d0d24f, inset 0 -3px #1e3345aa, 0 3px #1a2b38;
+}
+#game-screen .hud-button:hover { background: #486b85; }
+#game-screen .battle-tools #online-menu { inset: var(--edge) calc(var(--edge) + var(--tool-size) + 9px) auto auto; transform: none; }
+#game-screen #tech-open {
+  left: calc(50% - var(--dock-width) / 2 - var(--tool-size) - 19px);
+  bottom: var(--edge); width: calc(var(--tool-size) + 5px); height: calc(var(--tool-size) + 5px);
+  border-color: #a4b691; background: linear-gradient(#4f705c,#344f44);
+}
+#game-screen .quick-help { right: var(--edge); bottom: calc(var(--edge) + 59px); left: auto; }
+#game-screen #zoom { left: auto; right: calc(var(--edge) + var(--tool-size) + 8px); bottom: calc(var(--edge) + 59px); }
+#game-screen .help-popover { left: auto; right: 0; width: min(360px, calc(100vw - 24px)); max-height: min(58dvh,460px); overflow: auto; overscroll-behavior: contain; }
+#game-screen .quick-help summary::after { right: 0; left: auto; }
+#game-screen .turn-panel {
+  width: max-content; max-width: min(350px, 45vw); min-width: 180px;
+  padding: 9px 12px; border: 1px solid var(--hud-border); border-left: 4px solid #7ca5d7;
+  background: #243a49f5;
+}
+#game-screen .turn-panel[data-player="1"] { border-left-color: #d88a75; }
+.turn-panel .panel-head { justify-content: start; gap: 8px; }
+.turn-standard.crest { width: 21px; height: 25px; flex: none; }
+.turn-standard.crest i { width: 17px; height: 21px; }
+.turn-standard.crest i::before { scale: .62; }
+.turn-panel[data-player="1"] .turn-standard i { background: #a7463c; }
+#game-screen #status { color: var(--parchment); font: 700 clamp(1rem,1.5vw,1.4rem)/1.1 Georgia,serif; }
+#game-screen #turn-number { margin-left: auto; color: #d2dce2; border: 0; padding: 0; }
+#game-screen .arena-head { top: calc(var(--edge) + var(--tool-size) + 10px); right: var(--edge); }
+#game-screen .factions { display: flex; flex-wrap: wrap; justify-content: end; max-width: 275px; }
+#game-screen .faction { border: 1px solid #637a89; border-radius: 4px; background: #283f4ce8; }
+#game-screen .arena-footer { bottom: calc(var(--edge) + var(--tool-size) + 12px); }
+#game-screen .battle-controls {
+  width: clamp(194px,18vw,285px); top: calc(var(--edge) + 96px); left: var(--edge);
+  max-height: calc(100dvh - var(--hud-bottom) - 115px); overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#game-screen .command-box { padding: 10px 12px; background: #253b49f5; }
+#game-screen .command-box[data-context="quiet"] { background: #253b49e8; }
+.command-head { gap: 5px; }
+#fold-inspector {
+  display: grid; place-items: center; min-width: 30px; min-height: 30px; margin-left: auto;
+  border: 0; border-radius: 4px; background: #365066; color: #cbd8d9;
+}
+#fold-inspector::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(2px) rotate(-45deg); }
+#fold-inspector[aria-expanded="false"]::after { transform: translateY(-2px) rotate(135deg); }
+#game-screen #cancel { min-height: 30px; padding: 3px 6px; font-size: .72rem; }
+#game-screen #selection-info { overflow: visible; max-height: none; }
+.fighter-class { color: #cbd9df; margin: 4px 0; }
+.fighter-stats { display: flex; flex-wrap: wrap; gap: 3px 7px; margin: 4px 0; }
+.fighter-stats > div { display: flex; align-items: center; gap: 3px; }
+.fighter-stats dt { display: flex; align-items: center; gap: 2px; font-size: .69rem; }
+.fighter-stats .stat-icon { width: 17px; height: 17px; vertical-align: middle; }
+.fighter-stats dd { margin: 0; font-size: .84rem; font-weight: 750; color: #eeeadd; }
+#game-screen #end { background: var(--royal); border-color: #829bc3; min-height: 46px; }
+#game-screen #end[data-ready="true"] { border-color: var(--brass); box-shadow: inset 0 -3px var(--royal-deep), 0 2px #152431; }
+@media (max-width: 760px) {
+  #game-screen {
+    --edge: 8px; --tool-size: clamp(38px,calc(42px * var(--ui-scale, 1)),46px);
+    --hud-top: 100px;
+  }
+  #game-screen .turn-panel { min-width: 0; max-width: calc(100% - 165px); padding: 5px 8px; }
+  #game-screen .turn-state { display: flex; }
+  #game-screen .arena-head { left: var(--edge); right: auto; top: calc(var(--edge) + 66px); }
+  #game-screen .factions { max-width: none; gap: 3px; }
+  #game-screen .faction { gap: 3px; padding: 2px 5px; }
+  #game-screen .faction h3 { font-size: .64rem; }
+  #game-screen .faction p { font-size: .61rem; }
+  #game-screen .battle-controls { top: calc(var(--edge) + 112px); width: min(205px,55%); max-height: min(28dvh,175px); }
+  #game-screen .command-box { padding: 5px 7px; }
+  #game-screen .command-head h2 { font-size: .82rem; }
+  #game-screen .battle-tools #zoom { inset: var(--edge) calc(var(--edge) + 2 * (var(--tool-size) + 8px)) auto auto; }
+  #game-screen #tech-open { left: max(var(--edge),calc(50% - 195px)); bottom: var(--dock-top); }
+  #game-screen .turn-controls { right: max(calc(var(--edge) + var(--tool-size) + 8px),calc(50% - 144px)); bottom: var(--dock-top); width: auto; }
+  #game-screen #end { min-height: var(--tool-size); padding: 6px 9px; font-size: .8rem; }
+  #game-screen .quick-help { right: max(var(--edge),calc(50% - 195px)); bottom: var(--dock-top); }
+  #game-screen .hud-button .ui-icon { width: 23px; }
+  #game-screen #tech-open .ui-icon { width: 29px; }
+  #game-screen .help-popover { max-height: calc(100dvh - var(--dock-top) - 65px); }
+}
+@media (max-height: 525px) and (min-width: 640px) {
+  #game-screen { --edge: 6px; --tool-size: 40px; }
+  #game-screen .battle-controls { max-height: 43dvh; }
+}
+@media (max-width: 370px) {
+  #game-screen #end { padding-inline: 5px; }
+  #game-screen #end .ui-icon { display: none; }
+  #game-screen .turn-panel { max-width: calc(100% - 173px); }
+}
+
+/* Use one shared baseline for the help seal and end-turn command. Zoom lives
+   in the upper toolbar so a larger interface never covers the command. */
+#game-screen .battle-tools #zoom {
+  inset: var(--edge) calc(var(--edge) + 2 * (var(--tool-size) + 9px)) auto auto;
+}
+#game-screen .turn-controls { right: calc(var(--edge) + var(--tool-size) + 10px); bottom: var(--edge); }
+#game-screen .battle-tools .quick-help { inset: auto var(--edge) var(--edge) auto; }
+#game-screen #end {
+  display: flex; justify-content: center; gap: 9px; align-items: center;
+  min-height: max(45px, var(--tool-size)); padding: 5px 10px;
+  background: linear-gradient(#476578,#344e60); border: 1px solid #96a9ad;
+}
+#game-screen #end[data-ready="true"]:enabled {
+  background: linear-gradient(#537653,#365940); border-color: #c3d7a2;
+  box-shadow: inset 0 1px #c9dcb44d, inset 0 -3px #2b4938, 0 2px #1a2932;
+}
+#game-screen #end .end-details { display: grid; justify-items: start; gap: 2px; font-size: .9rem; line-height: 1.1; }
+#game-screen #end .end-details strong { white-space: nowrap; }
+#game-screen #end-tip { display: block; margin: 0; color: #dae5df; white-space: nowrap; font-size: .68rem; font-weight: 550; }
+#game-screen #end-tip[hidden] { display: none; }
+.turn-handoff {
+  position: absolute; left: 50%; top: max(13%,92px); transform: translateX(-50%);
+  z-index: 8; pointer-events: none; display: flex; align-items: center; gap: 12px;
+  padding: 8px 27px 10px 19px; color: #f6eddc; border-block: 2px solid #c6ad7b;
+  background: linear-gradient(90deg,#314c62,#22445c 68%,#334d62);
+  clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);
+  font: 700 clamp(1.1rem,2vw,1.55rem)/1.1 Georgia,serif;
+}
+.turn-handoff[data-player="1"] { background: linear-gradient(90deg,#754f47,#6a3c39 68%,#78554c); }
+.turn-handoff[data-player="1"] .crest i { background: #a7463c; }
+.turn-handoff[hidden] { display: none; }
+@media (max-width:760px) {
+  #game-screen .turn-controls {
+    right: max(calc(var(--edge) + var(--tool-size) + 7px),calc(50% - 143px)); bottom: var(--dock-top);
+  }
+  #game-screen .battle-tools .quick-help { right: max(var(--edge),calc(50% - 195px)); bottom: var(--dock-top); }
+  #game-screen #end { padding: 3px 7px; gap: 5px; min-height: var(--tool-size); }
+  #game-screen #end .end-details { font-size: .8rem; }
+  #game-screen #end-tip { font-size: .62rem; }
+  .turn-handoff { top: clamp(106px,18dvh,140px); }
+}
+@media (max-width:420px) {
+  #game-screen #end .ui-icon { display: none; }
+  #game-screen .arena-footer { display: none; }
+}

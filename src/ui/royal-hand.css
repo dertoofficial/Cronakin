@@ -1,0 +1,177 @@
+/* The four cards, side rail and treasury scale as one piece of the battlefield. */
+#game-screen {
+  /* Keep a full turn button, help seal and margin clear on the right. */
+  --dock-width: min(calc(100vw - 2 * (var(--edge) + var(--tool-size) + 44px + 9.2rem)),
+                    max(345px, calc(clamp(360px, 56dvh, 548px) * var(--ui-scale, 1))));
+  --hand-height: calc(var(--dock-width) * .35);
+  --dock-top: calc(var(--edge) + var(--hand-height) + 9px);
+  --hud-bottom: calc(var(--dock-top) + 24px);
+}
+#game-screen[data-victor] .royal-hand { display: none; }
+.royal-hand {
+  pointer-events: auto;
+  container-type: inline-size;
+  position: absolute; z-index: 6; left: 50%; bottom: var(--edge);
+  transform: translateX(-50%); width: var(--dock-width); height: var(--hand-height);
+  display: grid; grid-template-columns: 17.8% minmax(0,1fr); grid-template-rows: 76% 24%;
+  border-radius: 10px 10px 5px 5px; color: #fff;
+  background: linear-gradient(#7926e8 0 4%, #641ad2 5%, #510ca0 57%, #40096c 100%);
+  box-shadow: inset 0 2px #ab67ff, inset 0 -3px #2b074c, 0 2px #170c32, 0 0 0 2px #251340;
+  font-family: "Segoe UI",system-ui,sans-serif;
+}
+.royal-hand::before {
+  content: ""; position: absolute; inset: 2px; pointer-events: none; border-radius: inherit;
+  background: repeating-linear-gradient(0deg, #1b04350b 0 2px, transparent 2px 21px),
+    repeating-linear-gradient(90deg, #10052e08 0 1px, transparent 1px 28px);
+}
+#game-screen .royal-hand .hand-tools {
+  grid-area: 1 / 1 / 3 / 2; position: relative; inset: auto;
+  display: grid; grid-template-rows: 42% 58%; place-items: center; gap: 0;
+  border-radius: 9px 7px 3px 4px;
+  background: linear-gradient(#480c9c, #37085f 65%, #2c074d);
+  box-shadow: inset 0 2px #8252cc, inset -3px 0 #2805498c, 1px 0 #b67dff4d;
+}
+.royal-hand .hand-tools button, .hand-miners {
+  border: 0; background: none; padding: 0; width: 100%; height: 100%; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff7ff; font-size: clamp(9px, 3.35cqw, 18px); font-weight: 900; line-height: 1.1;
+  text-shadow: 0 2px #200735, 1px 0 #200735, -1px 0 #200735; touch-action: manipulation;
+}
+#game-screen .royal-hand .hand-tools button:focus-visible { outline-offset: -3px; border-radius: 8px; }
+.deck-bubble {
+  display: grid; place-items: center; width: 63%; height: 60%; position: relative;
+  background: #fcfaff; border-radius: 2.5cqw; box-shadow: inset 0 -.7cqw #ddd6f3;
+  filter: drop-shadow(0 2px #180729) drop-shadow(0 -1px #180729) drop-shadow(1px 0 #180729) drop-shadow(-1px 0 #180729);
+}
+.deck-bubble::after {
+  content: ""; background: #ddd6f3; position: absolute; bottom: -24%; right: 17%;
+  width: 32%; height: 30%; clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.deck-bubble i { width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: #211032; box-shadow: -2cqw 0 #211032, 2cqw 0 #211032; }
+#game-screen #find-unit:not([hidden]) + .hand-miners { display: none; }
+.royal-hand #find-unit, .hand-miners { grid-row: 2; gap: 1.25cqw; padding-bottom: 1.8cqw; }
+.royal-hand .miniature {
+  width: 48%; max-height: 64%; aspect-ratio: .82; display: grid; place-items: center;
+  border-radius: 4px; box-shadow: 0 0 0 2px #170629, inset 0 0 0 1px #ddd4ffb3;
+}
+.royal-hand .miniature .muster-portrait { width: 95%; }
+.royal-hand .hand-miners #hand-gain { position: absolute; bottom: .7cqw; font-size: 2.6cqw; padding: 0 .6cqw .2cqw;
+  border-radius: 4px; background: #672a91; box-shadow: 0 1px 0 1px #250738; }
+.royal-hand .hand-tools:has(#deck-menu[hidden]) { grid-template-rows: 0 100%; }
+.royal-hand .hand-tools:has(#deck-menu[hidden]) .miniature { width: 65%; }
+
+#game-screen .royal-hand .deck {
+  grid-area: 1 / 2; position: static; transform: none; width: auto; height: auto; align-content: stretch;
+  padding: 3.2cqw 4cqw 1.6cqw 4.2cqw; border: 0; background: none; box-shadow: none;
+}
+#game-screen .royal-hand #cards {
+  display: flex; justify-content: center; align-items: stretch; gap: 1.5cqw; min-height: 0;
+}
+#game-screen .royal-hand .card {
+  flex: 0 1 17.5cqw; display: block; position: relative; overflow: visible; min-width: 0;
+  height: 100%; width: auto; min-height: 0; padding: 0; border: none; border-radius: 1.6cqw;
+  box-shadow: none; background: none; touch-action: none;
+  --shape: inset(4% 0 4% round 1.55cqw);
+}
+#game-screen .royal-hand .card:is([data-slot="1"],[data-slot="2"]) {
+  --shape: polygon(50% 0,97% 13%,100% 16%,100% 85%,97% 88%,50% 100%,3% 88%,0 85%,0 16%,3% 13%);
+}
+.royal-hand [data-kind="sword"] { --scene: 0%; }
+.royal-hand [data-kind="bow"] { --scene: 25%; }
+.royal-hand [data-kind="potion"] { --scene: 50%; }
+.royal-hand [data-kind="miner"] { --scene: 75%; }
+.royal-hand [data-kind="spear"] { --scene: 100%; }
+#game-screen .royal-hand .card::before,
+#game-screen .royal-hand .card::after {
+  content: ""; position: absolute; inset: 0; clip-path: var(--shape); background: #1c112e;
+  pointer-events: none;
+}
+#game-screen .royal-hand .card::after {
+  inset: .48cqw; background: linear-gradient(135deg,#e5f0ff 5%,#8a97ae 32%,#455275 62%,#acbed5 92%); z-index: 0;
+}
+#game-screen .royal-hand .card .medallion, .royal-hand .miniature {
+  image-rendering: pixelated; background: url("../../assets/card-scenes-v1.png") var(--scene) 50% / 500% 100% no-repeat;
+}
+#game-screen .royal-hand .card .medallion {
+  position: absolute; inset: .89cqw; z-index: 1; width: auto; height: auto; aspect-ratio: auto; max-width: none;
+  display: grid; place-items: center; clip-path: var(--shape); opacity: 1; pointer-events: none;
+}
+#game-screen .royal-hand .card .muster-portrait { width: 100%; filter: drop-shadow(0 .5cqw #200e3c73); }
+#game-screen .royal-hand .card > span:nth-child(2) {
+  position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
+}
+#game-screen .royal-hand .card .card-price {
+  position: absolute; inset: auto auto -1.22cqw 50%; transform: translateX(-50%); z-index: 2;
+  display: grid; place-items: center; gap: 0; min-width: 0; padding: 0; width: 8.1cqw; height: 8.1cqw;
+  border: none; background: none; color: white; pointer-events: none;
+  font: 1000 3.8cqw/1 "Segoe UI",system-ui,sans-serif;
+}
+#game-screen .royal-hand .card-price .stat-icon,
+#game-screen .royal-hand .reserve-seal .stat-icon {
+  width: 100%; height: 100%; filter: saturate(1.8) brightness(1.22) drop-shadow(0 1px #290d41);
+}
+#game-screen .royal-hand .card-price .stat-icon {
+  position: absolute; inset: 0; clip-path: none;
+  background: url("../../assets/stat-icons-v1.png") var(--stat-x) var(--stat-y) / 400% 300% no-repeat;
+}
+.royal-hand .card-price span { z-index: 1; margin-top: 1.5cqw; paint-order: stroke fill;
+  -webkit-text-stroke: .62cqw #2a0c3f; text-shadow: 0 .4cqw #1d072f; }
+#game-screen .royal-hand .card:is(.too-expensive,.at-limit) .medallion { filter: saturate(.38) brightness(.65); }
+#game-screen .royal-hand .card.too-expensive .card-price { color: #ffd0cd; }
+#game-screen .royal-hand .card.at-limit .card-price { filter: grayscale(.9); }
+#game-screen .royal-hand .card[aria-pressed="true"] { translate: 0 -1.7cqw; }
+#game-screen .royal-hand .card[aria-pressed="true"]::after { background: #fcfaff; inset: .25cqw; }
+#game-screen .royal-hand .card[aria-pressed="true"] .medallion { inset: 1.05cqw; }
+
+#game-screen .royal-hand .mana-bar {
+  grid-area: 2 / 2; position: static; transform: none; width: auto; height: auto; min-height: 0;
+  background: none; padding: 0 4cqw .65cqw 2.7cqw; gap: 1.65cqw;
+  border: none; border-radius: 0; box-shadow: none; display: flex; align-items: center;
+}
+#game-screen .royal-hand .mana-current { flex: none; gap: .05cqw; min-width: 0; }
+#game-screen .royal-hand .reserve-seal { display: grid; place-items: center; width: 8.5cqw; height: 8.5cqw; margin-left: -.6cqw; }
+#game-screen .royal-hand #mana {
+  display: grid; grid-template-rows: auto auto; justify-items: start; text-shadow: 0 .35cqw #210735;
+  margin-left: -.6cqw; position: relative; line-height: 1;
+}
+#game-screen .royal-hand #mana-value {
+  font: 1000 4.9cqw/.92 "Segoe UI",system-ui,sans-serif; color: white;
+  paint-order: stroke fill; -webkit-text-stroke: .55cqw #2a0c3f;
+}
+#game-screen .royal-hand #mana-limit { font: 800 max(9px,2.45cqw)/1.12 "Segoe UI",system-ui,sans-serif; color: #f2d3ff; }
+#game-screen .royal-hand #mana-track {
+  height: 4.55cqw; padding: .25cqw; gap: 1px; background: #310648; overflow: hidden;
+  border: .35cqw solid #210538; border-radius: .8cqw; box-shadow: 0 1px #a440c9;
+}
+#game-screen .royal-hand #mana-track i { background: #552375; border-radius: 0; box-shadow: inset 0 .45cqw #401555; }
+#game-screen .royal-hand #mana-track [data-level="current"] {
+  background: #d932d6; box-shadow: inset 0 1.15cqw #f77bec, inset 0 -.6cqw #ac1eb4;
+}
+#game-screen .royal-hand #mana-track [data-level="next"] { background: #8e4ba9; box-shadow: inset 0 -.5cqw #d392e6; }
+#game-screen .royal-hand .mana-details {
+  flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 4px;
+  color: #f8ecff; margin-top: .45cqw;
+}
+#game-screen .royal-hand :is(#income,#miner-total) {
+  margin: 0; font: 650 clamp(9px,2.4cqw,13px)/1.05 "Segoe UI",system-ui,sans-serif;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#game-screen .royal-hand #miner-total { color: #e1c3f6; }
+:root[data-panel-contrast] .royal-hand { background: #390869; box-shadow: 0 0 0 2px #deb6ff; }
+:root[data-panel-contrast] #game-screen .royal-hand #miner-total { color: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .royal-hand .deck-bubble, .royal-hand .miniature { transition: transform 115ms ease-out; }
+  .royal-hand button:hover .deck-bubble, .royal-hand button:hover .miniature { transform: translateY(-2px); }
+  .royal-hand button:active .deck-bubble, .royal-hand button:active .miniature { transform: scale(.92); }
+  .royal-hand #mana-track i { transition: background-color .16s, box-shadow .16s; }
+}
+@media (max-width: 990px) {
+  #game-screen .arena-footer { display: none; }
+}
+@media (max-width: 880px) {
+  #game-screen { --dock-width: min(calc(100vw - 22px),clamp(310px,calc(51dvh * var(--ui-scale,1) + 85px),435px));
+    --hud-bottom: calc(var(--dock-top) + 55px); }
+  #game-screen #tech-open { bottom: var(--dock-top); left: max(var(--edge),calc(50% - var(--dock-width) / 2)); }
+  #game-screen .battle-tools .quick-help { bottom: var(--dock-top); right: max(var(--edge),calc(50% - var(--dock-width) / 2)); }
+  #game-screen .turn-controls { bottom: var(--dock-top); right: calc(max(var(--edge), 50% - var(--dock-width) / 2) + var(--tool-size) + 9px); }
+}

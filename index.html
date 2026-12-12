@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3b5daa">
+  <title>Cronakin</title>
+  <meta name="description" content="Cronakin — пошаговая стратегия с пиксельными бойцами, колодами призыва и осадами королевств.">
+  <link rel="icon" type="image/png" href="./assets/throne-crown-v1.png">
+  <link rel="stylesheet" href="./src/ui/styles.css">
+  <link rel="stylesheet" href="./src/ui/scene.css">
+  <link rel="stylesheet" href="./src/ui/field-guide.css">
+  <link rel="stylesheet" href="./src/ui/research.css">
+  <link rel="stylesheet" href="./src/ui/research-emblems.css">
+  <link rel="stylesheet" href="./src/ui/theme.css">
+  <link rel="stylesheet" href="./src/ui/menu.css">
+  <link rel="stylesheet" href="./src/ui/arena.css">
+  <link rel="stylesheet" href="./src/ui/stage-hud.css">
+  <link rel="stylesheet" href="./src/ui/match-result.css">
+  <link rel="stylesheet" href="./src/ui/pause.css">
+  <link rel="stylesheet" href="./src/ui/spearman.css">
+  <link rel="stylesheet" href="./src/ui/player-tools.css">
+  <link rel="stylesheet" href="./src/ui/deck-format.css">
+  <link rel="stylesheet" href="./src/ui/arena-v3.css">
+  <link rel="stylesheet" href="./src/ui/royal-hand.css">
+</head>
+<body>
+  <picture class="world-art" aria-hidden="true">
+    <source media="(max-width: 760px)" srcset="./assets/arena-coast-v1-compact.webp" width="720" height="405">
+    <img src="./assets/arena-coast-v1.webp" alt="" width="1440" height="810" decoding="async">
+  </picture>
+  <main class="shell">
+    <section id="start-screen" aria-labelledby="start-title">
+      <div class="start-board">
+        <div class="start-art">
+          <div class="start-legend">
+            <span class="crest" aria-hidden="true"><i></i></span>
+            <h1 id="start-title">Cronakin</h1>
+            <p>Разрушь стену. Удержи вражеский трон три хода.</p>
+          </div>
+        </div>
+        <nav class="start-content" aria-label="Главное меню">
+          <div class="start-actions">
+            <button id="start-play" class="menu-mode primary-button" type="button"><i class="ui-icon" data-icon="fortress" aria-hidden="true"></i><span id="start-play-label">Играть на одном экране</span></button>
+            <button id="start-online" class="menu-mode quiet-button" type="button"><i class="ui-icon" data-icon="room" aria-hidden="true"></i><span>Играть с другом</span></button>
+          </div>
+          <div class="start-library">
+            <button id="start-deck" class="menu-link" type="button"><i class="ui-icon" data-icon="deck" aria-hidden="true"></i>Колода и справочник</button>
+            <button id="start-tutorial" class="menu-link" type="button"><i class="ui-icon" data-icon="aim" aria-hidden="true"></i>Обучение</button>
+            <button class="menu-link" type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog"><i class="menu-settings-icon" aria-hidden="true"></i>Настройки</button>
+            <button class="menu-link" type="button" data-changelog aria-haspopup="dialog"><i class="tool-emblem" data-tool="journal" aria-hidden="true"></i>Что нового</button>
+          </div>
+        </nav>
+      </div>
+    </section>
+    <div id="game-screen" hidden>
+    <a class="skip-link" href="#arena-title">Перейти к полю боя</a>
+    <nav class="battle-tools" aria-label="Управление боем">
+        <button id="game-home" class="hud-button" type="button" aria-label="Меню паузы · Esc" aria-haspopup="dialog" aria-controls="pause-dialog">
+          <i class="ui-icon" data-icon="menu" aria-hidden="true"></i>
+        </button>
+        <details class="quick-help">
+          <summary class="hud-button" aria-label="Как играть">
+            <i class="ui-icon" data-icon="help" aria-hidden="true"></i>
+          </summary>
+          <div class="help-popover">
+            <ol>
+              <li><strong>Призови.</strong> Перетащи карту в зелёную зону или выбери карту и нажми на нужную клетку.</li>
+              <li><strong>Действуй.</strong> Выбери бойца. Светлый контур показывает доступные шаги, красный — цели атаки.</li>
+              <li><strong>Передай ход.</strong> Каждый боец может один раз шагнуть или атаковать. Призыв и навыки доступны дополнительно.</li>
+              <li><strong>Возьми трон.</strong> Стену пробивают мечи, стрелы и копья. Удерживай трон три своих хода.</li>
+            </ol>
+            <p><kbd>1</kbd>–<kbd>4</kbd> — карты, <kbd>F</kbd> — следующий боец, <kbd>Esc</kbd> — отмена выбора или меню паузы.</p>
+            <p><kbd>Ctrl</kbd> + колёсико — приближение карты. <kbd>Shift</kbd> + нажатие на бойца — осмотр, даже если он в прицеле.</p>
+            <button class="quiet-button" type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog">Настройки</button>
+          </div>
+        </details>
+        <button id="online-menu" class="hud-button" type="button" aria-label="Играть с другом">
+          <i class="ui-icon" data-icon="room" aria-hidden="true"></i>
+        </button>
+        <button id="tech-open" class="hud-button" type="button" aria-label="Древо технологий" aria-haspopup="dialog" aria-controls="tech-dialog">
+          <i class="ui-icon" data-icon="tree" aria-hidden="true"></i>
+        </button>
+        <button id="zoom" class="hud-button" type="button" aria-label="Приблизить карту" aria-pressed="false">
+          <i class="ui-icon" data-icon="zoom-in" aria-hidden="true"></i>
+        </button>
+    </nav>
+
+    <div class="layout">
+      <section class="battle-hud" aria-label="Ход и ресурсы">
+        <div class="turn-panel">
+          <div class="panel-head">
+            <span class="turn-standard crest" aria-hidden="true"><i></i></span>
+            <h2 id="status" aria-live="polite"></h2>
+            <span id="turn-number"></span>
+          </div>
+          <div class="turn-state" id="turn-state"><i aria-hidden="true"></i><p id="action-status"></p></div>
+          <p id="room-status" hidden></p>
+          <p id="weather" class="weather-label" hidden></p>
+        </div>
+      </section>
+
+      <section class="panel arena" aria-labelledby="arena-title">
+        <header class="arena-head">
+          <h2 id="arena-title" tabindex="-1" class="screen-reader">Поле боя</h2>
+          <div class="factions" aria-label="Королевства">
+            <div class="faction blue">
+              <span class="faction-dot" aria-hidden="true"></span>
+              <div><h3>Синие</h3><p id="blue-stats"></p></div>
+            </div>
+            <div class="faction red">
+              <span class="faction-dot" aria-hidden="true"></span>
+              <div><h3>Красные</h3><p id="red-stats"></p></div>
+            </div>
+          </div>
+        </header>
+        <div class="board-frame" id="map-viewport">
+          <div class="map-surface">
+            <canvas id="landscape" width="2240" height="1440" aria-hidden="true"></canvas>
+            <canvas id="board-guide" width="2240" height="1440" aria-hidden="true"></canvas>
+            <div id="board" aria-label="Игровое поле"></div>
+            <div id="map-objects" aria-hidden="true"></div>
+            <div id="map-effects" aria-hidden="true"></div>
+          </div>
+        </div>
+        <footer class="arena-footer">
+          <p id="drag-hint" hidden>Зажми левую кнопку мыши и перетащи карту.</p>
+        </footer>
+      </section>
+
+      <aside class="battle-controls" aria-label="Действия">
+        <section class="command-box" aria-labelledby="command-title">
+          <div class="panel-head command-head">
+            <h2 id="command-title">Начни с призыва</h2>
+            <button id="cancel" type="button" class="quiet-button" hidden>Отмена</button>
+            <button id="fold-inspector" type="button" aria-expanded="true" aria-controls="command-body" aria-label="Свернуть подсказку" title="Свернуть подсказку"></button>
+          </div>
+          <div id="command-body">
+          <p id="message" role="status"></p>
+          <p id="attack-preview" hidden></p>
+          <div id="selection-info" hidden></div>
+          <div id="skills" aria-label="Действия и способности бойца" hidden>
+            <button id="climb-wall" type="button" aria-pressed="false" hidden>
+              <i class="ui-icon" data-icon="fortress" aria-hidden="true"></i><span>На стену</span>
+            </button>
+          </div>
+          </div>
+        </section>
+      </aside>
+      <section class="royal-hand" aria-label="Карты и мана">
+        <div class="hand-tools">
+          <button id="deck-menu" type="button" aria-label="Открыть колоду" title="Колода и справочник" aria-haspopup="dialog" aria-controls="deck-dialog">
+            <span class="deck-bubble" aria-hidden="true"><i></i></span>
+          </button>
+          <button id="find-unit" type="button" aria-label="Следующий боец · F" hidden>
+            <span>Далее</span><span class="miniature" aria-hidden="true"></span>
+          </button>
+          <div class="hand-miners"><span>Доход</span><span class="miniature" data-kind="miner" aria-hidden="true"></span><span id="hand-gain"></span></div>
+        </div>
+        <div class="panel deck" role="group" aria-labelledby="deck-title">
+          <h2 id="deck-title" class="screen-reader">Призыв</h2>
+          <div id="cards"></div>
+        </div>
+        <div class="mana-bar" role="group" aria-label="Запас маны">
+          <div class="mana-current">
+            <span class="reserve-seal" aria-hidden="true"></span>
+            <strong id="mana" aria-live="polite"><span id="mana-value"></span><small id="mana-limit"></small></strong>
+          </div>
+          <div class="mana-meter">
+            <div id="mana-track" aria-hidden="true"></div>
+            <div class="mana-details"><p id="income"></p><span id="miner-total"></span></div>
+          </div>
+        </div>
+      </section>
+      <footer class="turn-controls">
+        <p id="end-tip"></p>
+        <button id="end" class="primary-button" type="button">Завершить ход <i class="ui-icon" data-icon="end" aria-hidden="true"></i></button>
+      </footer>
+      <button id="tutorial-exit" class="primary-button" type="button" hidden>В главное меню</button>
+    </div>
+    <div id="drag-unit" aria-hidden="true" hidden></div>
+    <section id="match-result" aria-labelledby="result-title" hidden>
+      <div class="victory-ribbon" aria-hidden="true"><i></i></div>
+      <div class="result-copy">
+        <h2 id="result-title" tabindex="-1"></h2>
+        <p id="result-description"></p>
+      </div>
+      <details class="result-stats"><summary>Статистика матча</summary><dl id="result-numbers"></dl></details>
+      <div class="result-actions">
+        <button id="result-replay" type="button" class="primary-button">Новый матч</button>
+        <button id="result-home" type="button" class="quiet-button">В меню</button>
+      </div>
+    </section>
+    </div>
+
+    <dialog id="pause-dialog" aria-labelledby="pause-title">
+      <header class="panel-head">
+        <h2 id="pause-title">Меню паузы</h2>
+        <form method="dialog"><button class="quiet-button pause-close" type="submit" aria-label="Продолжить игру">×</button></form>
+      </header>
+      <div class="pause-actions">
+        <button class="primary-button" type="button" id="resume-match" autofocus><i class="ui-icon" data-icon="end"></i>Продолжить игру</button>
+        <button class="quiet-button" type="button" data-open-settings><i class="menu-settings-icon"></i>Настройки</button>
+        <button class="quiet-button" type="button" data-open-scale><i class="tool-emblem" data-tool="scale"></i>Размер интерфейса <output id="pause-scale-value"></output></button>
+        <button class="quiet-button" type="button" id="pause-camera"><i class="ui-icon" data-icon="zoom-out"></i>Обзор карты</button>
+        <button class="quiet-button" type="button" data-screenshot><i class="tool-emblem" data-tool="camera"></i>Снимок экрана <kbd>F12</kbd></button>
+        <button class="quiet-button" type="button" data-changelog><i class="tool-emblem" data-tool="journal"></i>Что нового</button>
+        <button class="quiet-button" type="button" id="pause-surrender"><i class="tool-emblem" data-tool="flag"></i>Сдаться</button>
+        <button class="quiet-button" type="button" id="pause-home"><i class="ui-icon" data-icon="fortress"></i>В главное меню</button>
+      </div>
+    </dialog>
+    <dialog id="scale-dialog" aria-labelledby="scale-title">
+      <header class="panel-head">
+        <h2 id="scale-title">Размер интерфейса</h2>
+        <form method="dialog"><button class="quiet-button" type="submit">Готово</button></form>
+      </header>
+      <fieldset id="interface-size">
+        <legend class="screen-reader">Масштаб кнопок и панелей</legend>
+        <label><input type="radio" name="interface-size" value="90"><span>Компактный <small>90%</small></span></label>
+        <label><input type="radio" name="interface-size" value="100" checked><span>Обычный <small>100%</small></span></label>
+        <label><input type="radio" name="interface-size" value="115"><span>Крупный <small>115%</small></span></label>
+      </fieldset>
+    </dialog>
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <header class="panel-head">
+        <h2 id="settings-title">Настройки</h2>
+        <form method="dialog"><button class="quiet-button" type="submit">Готово</button></form>
+      </header>
+      <label class="turn-warning-setting"><span>Подтверждать пустой ход</span>
+        <input type="checkbox" id="warn-empty-turn" aria-describedby="warning-explanation" checked></label>
+      <p id="warning-explanation">Спросим, если осталась мана и ты пропускаешь ход, хотя боец мог действовать. Если доступен только призыв, ход передаётся сразу.</p>
+      <div class="player-options">
+        <label><i class="tool-emblem" data-tool="screen"></i>Полный экран<input type="checkbox" id="player-fullscreen"></label>
+        <label><i class="tool-emblem" data-tool="motion"></i>Сократить анимации<input type="checkbox" id="player-motion"></label>
+        <label><i class="tool-emblem" data-tool="contrast"></i>Контрастные панели<input type="checkbox" id="player-contrast"></label>
+      </div>
+      <p id="settings-notice" role="status"></p>
+      <button class="quiet-button settings-scale" type="button" id="shot-directory" hidden><i class="tool-emblem" data-tool="camera"></i>Папка для снимков</button>
+      <button class="quiet-button settings-scale" type="button" data-open-scale><i class="tool-emblem" data-tool="scale"></i>Размер интерфейса</button>
+    </dialog>
+    <dialog id="royal-confirm" class="royal-sheet" aria-labelledby="confirm-title" aria-describedby="confirm-detail">
+      <header><i id="confirm-emblem" class="tool-emblem" data-tool="flag"></i><h2 id="confirm-title"></h2></header>
+      <p id="confirm-detail"></p>
+      <form method="dialog" class="dialog-actions"><button class="primary-button" value="cancel" autofocus>Остаться</button>
+        <button class="quiet-button" id="confirm-yes" value="yes"></button></form>
+    </dialog>
+    <dialog id="changelog" class="royal-sheet" aria-labelledby="journal-title">
+      <header><i class="tool-emblem" data-tool="journal"></i><h2 id="journal-title">Летопись обновлений</h2>
+        <form method="dialog"><button class="quiet-button" aria-label="Закрыть">×</button></form></header>
+      <div id="journal-entries"></div>
+    </dialog>
+    <aside id="shot-toast" popover="manual" aria-live="polite" aria-relevant="additions"></aside>
+    <dialog id="counter-dialog" aria-labelledby="counter-title" aria-describedby="counter-preview">
+      <header class="panel-head">
+        <h2 id="counter-title"><i class="ui-icon" data-icon="aim" aria-hidden="true"></i> Контратака</h2>
+        <span id="counter-kingdom"></span>
+      </header>
+      <p id="counter-pair"></p>
+      <p id="counter-preview"></p>
+      <p id="counter-status" role="status"></p>
+      <div class="dialog-actions">
+        <button id="counter-hit" class="primary-button" type="button">Ответить ударом</button>
+        <button id="counter-skip" class="quiet-button" type="button">Пропустить</button>
+      </div>
+    </dialog>
+    <dialog id="skip-dialog" aria-labelledby="skip-title" aria-describedby="skip-text">
+      <h2 id="skip-title">Передать ход без действий?</h2>
+      <p id="skip-text"></p>
+      <div class="dialog-actions">
+        <button id="return-turn" class="primary-button" type="button" autofocus>Вернуться к ходу</button>
+        <button id="skip-turn" class="quiet-button" type="button">Передать ход</button>
+      </div>
+    </dialog>
+
+    <dialog id="tech-dialog" aria-labelledby="tech-title">
+      <header class="panel-head">
+        <div><h2 id="tech-title">Древо технологий</h2><p id="research-owner"></p></div>
+        <form method="dialog"><button class="quiet-button" type="submit">Закрыть</button></form>
+      </header>
+      <nav class="research-compass" aria-label="Направления технологий"><span class="crest" aria-hidden="true"><i></i></span></nav>
+      <section class="research-detail" aria-labelledby="research-name">
+        <div class="research-upgrade">
+          <div class="research-offer">
+            <h3 id="research-name"></h3>
+            <span id="research-wallet"><i class="mana-gem" aria-hidden="true"></i><span></span></span>
+          </div>
+          <p id="research-benefit"></p>
+          <button id="research-buy" class="primary-button" type="button" aria-describedby="research-benefit research-status"></button>
+          <p id="research-status" role="status"></p>
+        </div>
+        <section class="research-roadmap" aria-label="Открытые для просмотра технологии" hidden>
+          <div class="research-paths"></div>
+        </section>
+      </section>
+    </dialog>
+
+    <dialog id="deck-dialog" aria-labelledby="deck-menu-title">
+      <header class="deck-dialog-head">
+        <div>
+          <h2 id="deck-menu-title">Колоды</h2>
+          <p id="deck-side"></p>
+        </div>
+        <button id="deck-close" class="quiet-button" type="button" aria-label="Закрыть окно">×</button>
+      </header>
+      <div class="guide-tabs" role="tablist" aria-label="Колода и справочник">
+        <button id="deck-editor-tab" type="button" role="tab" aria-selected="true" aria-controls="deck-editor-panel">Состав колоды</button>
+        <button id="guide-tab" type="button" role="tab" aria-selected="false" aria-controls="guide-panel" tabindex="-1">Справочник</button>
+      </div>
+      <div id="deck-editor-panel" role="tabpanel" aria-labelledby="deck-editor-tab">
+      <div class="deck-controls">
+      <div class="deck-owner" id="deck-owner" hidden>
+        <span id="deck-owner-label">Королевство</span><div id="deck-player" role="group" aria-labelledby="deck-owner-label"></div>
+      </div>
+      <fieldset id="deck-options"><legend class="screen-reader">Готовые колоды</legend></fieldset>
+      </div>
+      <div class="deck-workspace">
+        <section class="deck-preview" aria-labelledby="deck-preview-title">
+          <header class="panel-head">
+            <h3 id="deck-preview-title"></h3>
+            <span id="deck-average" class="deck-average"></span>
+          </header>
+          <ol id="deck-lineup" class="deck-lineup" aria-label="Слоты колоды"></ol>
+          <div class="deck-slot-actions" id="deck-slot-actions" hidden>
+            <p id="deck-slot-hint"></p>
+            <button id="deck-remove" type="button" class="quiet-button">Освободить слот</button>
+          </div>
+        </section>
+        <section class="deck-collection" aria-labelledby="deck-collection-title">
+          <h3 id="deck-collection-title">Коллекция</h3>
+          <ul id="deck-collection"></ul>
+        </section>
+      </div>
+      <footer class="deck-dialog-foot">
+        <p id="deck-feedback" role="status"></p>
+        <button id="deck-save" class="primary-button" type="button">Сохранить колоду</button>
+      </footer>
+      </div>
+      <div id="guide-panel" role="tabpanel" aria-labelledby="guide-tab" hidden>
+        <div class="guide-index" role="group" aria-label="Записи справочника"></div>
+        <article class="guide-entry" aria-labelledby="guide-name">
+          <header class="guide-entry-head">
+            <div class="guide-stage" aria-hidden="true"><span class="guide-portrait"></span></div>
+            <div class="guide-titles">
+              <span id="guide-category"></span>
+              <h3 id="guide-name" aria-live="polite"></h3>
+              <span id="guide-rarity" hidden></span>
+              <span id="guide-planned" hidden>В разработке</span>
+            </div>
+          </header>
+          <div class="guide-entry-body">
+            <dl class="guide-stats"></dl>
+            <ul class="guide-notes"></ul>
+          </div>
+        </article>
+      </div>
+    </dialog>
+
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <button id="room-close" class="room-close quiet-button" type="button" aria-label="Закрыть">×</button>
+      <header class="room-banner"><i class="ui-icon" data-icon="room" aria-hidden="true"></i><h2 id="room-title">Играть с другом</h2></header>
+      <div id="room-lobby">
+        <section class="room-route">
+          <h3>Создать матч</h3>
+          <p>Отправь другу ссылку. После его входа начнётся матч.</p>
+          <button id="room-create" class="primary-button" type="button">Создать комнату <span aria-hidden="true">→</span></button>
+        </section>
+        <form id="room-join-form" class="room-route">
+          <h3>Войти по коду</h3>
+          <label for="room-code">Код из приглашения</label>
+          <div class="room-input-row">
+            <input id="room-code" name="code" type="text" maxlength="10" autocomplete="off"
+              autocapitalize="characters" spellcheck="false" required>
+            <button class="quiet-button" type="submit">Войти</button>
+          </div>
+        </form>
+      </div>
+      <div id="room-invite" hidden>
+        <p>Тебя пригласили на матч. Код комнаты <strong id="room-invite-code" class="room-tag"></strong></p>
+        <button id="room-accept" class="primary-button" type="button">Присоединиться к матчу</button>
+      </div>
+      <div id="room-active" hidden>
+        <div class="room-meta"><span id="room-phase"></span><span id="active-code" class="room-tag"></span></div>
+        <p id="room-connection" role="status"></p>
+        <div id="room-share" hidden>
+          <label for="room-link">Ссылка для друга</label>
+          <div class="room-input-row">
+            <input id="room-link" type="url" readonly>
+            <button id="room-copy" class="quiet-button" type="button"><i class="tool-emblem" data-tool="copy"></i>Ссылка</button>
+          </div>
+          <label for="share-code">Код комнаты</label>
+          <div class="room-input-row"><input id="share-code" readonly>
+            <button id="room-copy-code" class="quiet-button" type="button"><i class="tool-emblem" data-tool="copy"></i>Код</button></div>
+        </div>
+        <div class="dialog-actions room-actions">
+          <button id="room-board" class="primary-button" type="button">К полю боя</button>
+          <button id="room-exit" class="quiet-button" type="button"><i class="tool-emblem" data-tool="exit"></i>Выйти из комнаты</button>
+        </div>
+      </div>
+      <p id="room-notice" role="status" hidden></p>
+    </dialog>
+  </main>
+  <script type="module" src="./src/ui/main.js"></script>
+  <script type="module" src="./src/ui/field-guide.js"></script>
+</body>
+</html>
