@@ -27,6 +27,7 @@ jobs:
           node-version: 22
       - run: npm test
       - uses: actions/configure-pages@v5
+      - run: npm ci --ignore-scripts
       - run: npm run site:build
       - uses: actions/upload-pages-artifact@v3
         with:

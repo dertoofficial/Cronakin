@@ -1,4 +1,5 @@
 import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { build } from 'esbuild';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import project from '../package.json' with { type: 'json' };
@@ -63,9 +64,37 @@ const html = (await readFile(join(root, 'site', 'index.html'), 'utf8'))
   .replace('__PARTY__', party.join(''))
   .replace('__ROSTER__', roster.join(''))
   .replace('__PROFILE__', details.sword);
-const demo = (await readFile(join(root, 'index.html'), 'utf8'))
+const template = (await readFile(join(root, 'index.html'), 'utf8'))
   .replace('<html lang="ru">', '<html lang="ru" data-static-demo>')
   .replace('<head>', '<head>\n  <link rel="canonical" href="' + project.homepage + '">');
+
+
+const styles = /<link rel="stylesheet" href="([^"]+)">/g;
+const modules = /<script type="module" src="([^"]+)"><[/]script>/g;
+const entries = (pattern) => Array.from(template.matchAll(pattern), (match) => match[1]);
+const css = await Promise.all(entries(styles).map((path) => readFile(join(root, path), 'utf8')));
+const bundle = async (loader, contents) => {
+  const result = await build({
+    stdin: { contents, loader, resolveDir: root },
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    target: 'es2020',
+    external: loader === 'css' ? ['../../assets/*'] : [],
+    outfile: join(game, 'src/ui/tutorial.' + loader),
+    write: false,
+  });
+  const file = result.outputFiles[0];
+  await mkdir(join(game, 'src/ui'), { recursive: true });
+  await writeFile(file.path, file.contents);
+  return './src/ui/tutorial.' + loader;
+};
+const script = await bundle('js', entries(modules).map((path) => 'import "' + path + '";').join('\n'));
+const style = await bundle('css', css.join('\n'));
+const demo = template.replace(styles, '').replace(modules, '').replace(
+  '</head>',
+  '<link rel="stylesheet" href="' + style + '">\n  <script type="module" src="' + script + '"></script>\n</head>',
+);
 
 await Promise.all([
   writeFile(join(output, 'index.html'), html),
@@ -79,13 +108,13 @@ await Promise.all([
   ),
   writeFile(join(game, 'index.html'), demo),
   cp(join(root, 'site', 'fonts'), join(output, 'fonts'), { recursive: true }),
-  ...['site.css', 'site.js', 'battle.png', 'deck.webp', 'tree.webp', 'cronakin.svg', 'cover.jpg'].map((file) =>
+  ...['site.css', 'site.js', 'battle.webp', 'keep.webp', 'keep-small.webp', 'deck.webp', 'tree.webp', 'cronakin.svg', 'cover.jpg'].map((file) =>
     copyFile(join(root, 'site', file), join(output, file)),
   ),
-  ...['src/ui', 'src/data', 'src/game', 'src/map', 'assets'].map((folder) =>
+  ...['assets'].map((folder) =>
     cp(join(root, folder), join(game, folder), {
       recursive: true,
-      filter: (path) => path === join(root, folder) || /\.(js|css|png|webp)$/.test(extname(path)),
+      filter: (path) => path === join(root, folder) || (!path.endsWith('keep-pixel.png') && /\.(png|webp)$/.test(extname(path))),
     }),
   ),
 ]);

@@ -70,7 +70,7 @@ npm start
 | Команда | Результат |
 | --- | --- |
 | `npm test` | Проверки правил и сетевого сервера |
-| `npm run site:build` | Сайт и браузерная версия в `dist/site` |
+| `npm ci`, затем `npm run site:build` | Сайт и браузерная версия в `dist/site` |
 | `npm run beta:win` | Папка игры для Windows x64 в `dist` |
 | `npm run installer:win` | Установщик для Windows x64. Требуются Windows и NSIS 3 с `makensis.exe` в PATH или в переменной `MAKENSIS` |
 
