@@ -33,7 +33,6 @@ import { playSound } from './sound.js';
 const board = document.querySelector('#board');
 const startScreen = document.querySelector('#start-screen');
 const staticDemo = document.documentElement.hasAttribute('data-static-demo');
-if (staticDemo) document.querySelector('#start-online').hidden = true;
 const gameScreen = document.querySelector('#game-screen');
 const startPlay = document.querySelector('#start-play');
 const startPlayLabel = document.querySelector('#start-play-label');
@@ -175,7 +174,7 @@ function getSurrenderSide() {
   return !training && match.winner === null && (!room || room.ready && room.connected && !onlineBusy)
     ? room?.player ?? match.turn : null;
 }
-const openPause = setupPause({ goHome: showStart, resetCamera: () => { setZoom(0); resetOverview(); },
+const openPause = setupPause({ staticDemo, goHome: showStart, resetCamera: () => { setZoom(0); resetOverview(); },
   getSurrenderSide, surrender: () => send({ type: 'surrender' }, room?.player ?? match.turn) });
 const renderMatchResult = setupMatchResult({
   positionOnMap: place,
@@ -240,6 +239,10 @@ function showStart() {
 }
 
 startPlay.addEventListener('click', () => {
+  if (staticDemo) {
+    showTutorial();
+    return;
+  }
   if (!room && (!localStarted || match.winner !== null)) {
     setZoom(0);
     resetOverview();
@@ -255,7 +258,7 @@ startPlay.addEventListener('click', () => {
   showMatch();
 });
 tutorialExit.addEventListener('click', showStart);
-startTutorial.addEventListener('click', () => {
+function showTutorial() {
   if (room) return;
   localMatch = match;
   match = createTutorialMatch();
@@ -265,8 +268,10 @@ startTutorial.addEventListener('click', () => {
   selected = summon = note = null;
   targetMode = null;
   setZoom(0);
+  resetOverview();
   showMatch();
-});
+}
+startTutorial.addEventListener('click', showTutorial);
 
 function place(element, cell) {
   const [x, y] = project(cell.x + .5, cell.y + .5);
@@ -449,7 +454,7 @@ viewport.addEventListener('click', event => {
 
 let pointerKey = null;
 viewport.addEventListener('pointermove', event => {
-  if (viewport.classList.contains('panning')) return;
+  if (event.pointerType === 'touch' || viewport.classList.contains('panning')) return;
   const cell = pointerCell(event);
   const key = cell ? keyOf(cell) : null;
   if (key === pointerKey) return;
@@ -984,7 +989,7 @@ function render() {
   const deck = deckFor(match, resourceOwner);
   const canAct = canPlay();
   const newTurn = drawnMatch && drawnMatch !== match && drawnMatch.turnNumber !== match.turnNumber;
-  startPlayLabel.textContent = room ? 'К полю боя'
+  startPlayLabel.textContent = staticDemo ? 'Пройти обучение' : room ? 'К полю боя'
     : finished ? 'Новый матч' : localStarted ? 'Продолжить матч' : 'Играть на одном экране';
   const inspected = match.units.find(unit => unit.id === selected);
   const actor = canAct && inspected?.owner === player ? inspected : null;

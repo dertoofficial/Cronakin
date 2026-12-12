@@ -14,7 +14,7 @@ export function createTutorialMatch() {
 }
 
 export function tutorialPrompt(match, summoned, selected) {
-  if (match.winner === 0) return 'Трон захвачен. Теперь можно попробовать обычный матч.';
+  if (match.winner === 0) return 'Трон захвачен. Обучение пройдено!';
   if (!summoned) return 'Выбери карту мечника внизу и призови его на отмеченную клетку.';
   const spearhead = match.units.find(unit => unit.id === 1);
   if (selected && selected.id !== spearhead.id && !selected.spent) {

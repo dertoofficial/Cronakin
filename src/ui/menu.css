@@ -85,6 +85,15 @@
   text-align: start;
 }
 .start-actions #start-play { border-color: var(--primary-edge); background: var(--royal); }
+[data-demo-only], [data-static-demo] :is([data-full-game], [data-open-settings], [data-open-scale], [data-screenshot]) {
+  display: none !important;
+}
+[data-static-demo] :is(.start-actions, .result-actions) a[data-demo-only] {
+  display: inline-flex !important; align-items: center; text-decoration: none;
+}
+[data-static-demo] .start-library small[data-demo-only] {
+  display: block !important; padding-block: 4px 12px; color: var(--hall-muted);
+}
 .menu-mode .ui-icon { width: 28px; flex: none; }
 .start-actions .menu-mode::after {
   content: ''; width: 7px; height: 7px; margin-inline-start: auto;

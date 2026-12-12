@@ -1,7 +1,7 @@
 import { confirmChoice } from './confirm.js';
 import { setupPlayerSettings } from './player-settings.js';
 
-export function setupPause({ goHome, resetCamera, getSurrenderSide, surrender }) {
+export function setupPause({ staticDemo, goHome, resetCamera, getSurrenderSide, surrender }) {
   const pause = document.querySelector('#pause-dialog');
   const settings = document.querySelector('#settings-dialog');
   const scale = document.querySelector('#scale-dialog');
@@ -15,16 +15,18 @@ export function setupPause({ goHome, resetCamera, getSurrenderSide, surrender })
     summary.textContent = value + '%';
     for (const choice of choices) choice.checked = choice.value === value;
   }
-  let saved;
-  try { saved = localStorage.getItem(preference); } catch { /* Use the default size. */ }
-  select([...choices].some(choice => choice.value === saved) ? saved : '100');
-  for (const choice of choices) choice.addEventListener('change', () => {
-    select(choice.value);
-    try { localStorage.setItem(preference, choice.value); } catch { /* Keep the current size. */ }
-  });
+  if (!staticDemo) {
+    let saved;
+    try { saved = localStorage.getItem(preference); } catch { /* Use the default size. */ }
+    select([...choices].some(choice => choice.value === saved) ? saved : '100');
+    for (const choice of choices) choice.addEventListener('change', () => {
+      select(choice.value);
+      try { localStorage.setItem(preference, choice.value); } catch { /* Keep the current size. */ }
+    });
+    setupPlayerSettings();
+  }
 
   const giveUp = pause.querySelector('#pause-surrender');
-  setupPlayerSettings();
   const open = () => {
     if (document.querySelector('dialog[open]')) return;
     giveUp.disabled = getSurrenderSide() === null;
@@ -40,11 +42,13 @@ export function setupPause({ goHome, resetCamera, getSurrenderSide, surrender })
     await surrender();
   });
   pauseButton.addEventListener('click', open);
-  for (const button of document.querySelectorAll('[data-open-scale]')) {
-    button.addEventListener('click', () => scale.showModal());
-  }
-  for (const button of document.querySelectorAll('[data-open-settings]')) {
-    button.addEventListener('click', () => settings.showModal());
+  if (!staticDemo) {
+    for (const button of document.querySelectorAll('[data-open-scale]')) {
+      button.addEventListener('click', () => scale.showModal());
+    }
+    for (const button of document.querySelectorAll('[data-open-settings]')) {
+      button.addEventListener('click', () => settings.showModal());
+    }
   }
   document.querySelector('#resume-match').addEventListener('click', () => pause.close());
   document.querySelector('#pause-camera').addEventListener('click', () => {

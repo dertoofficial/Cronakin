@@ -1,13 +1,16 @@
 import { project, view } from './map-art.js';
 
 const magnifications = [1, 1.28, 1.6, 2, 2.45];
+const descendingMagnifications = [...magnifications].reverse();
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const elastic = value => value * .36 / (1 + Math.abs(value) / 180);
 
 export function setupMapCamera({ viewport, surface, zoomButton, dragHint, reducedMotion, clearPreview }) {
-  let level = 0;
+  let scale = magnifications[0];
   let pan = { x: 0, y: 0 };
   let drag = null;
+  const touches = new Map();
+  let pinch = null;
   let transition = null;
   let suppressClick = false;
   let wheelDistance = 0;
@@ -52,7 +55,7 @@ export function setupMapCamera({ viewport, surface, zoomButton, dragHint, reduce
   function updatePan() {
     viewport.classList.add('can-pan');
     dragHint.hidden = panned;
-    if (!drag && !transition && viewport.clientWidth) move(limited(pan));
+    if (!drag && !pinch && !transition && viewport.clientWidth) move(limited(pan));
   }
 
   function resetOverview() {
@@ -67,57 +70,94 @@ export function setupMapCamera({ viewport, surface, zoomButton, dragHint, reduce
     move(limited({ x: (.5 - x / view.width) * rect.width, y: (.5 - y / view.height) * rect.height }), behavior === 'smooth');
   }
 
-  function zoom(next, anchor, focus, behavior) {
-    next = clamp(next, 0, magnifications.length - 1);
-    if (next === level) {
-      if (focus) center(focus, behavior);
-      return;
-    }
+  function zoomAt(next, anchor, destination = anchor) {
+    if (next === scale && destination === anchor) return;
     interrupt();
     const before = surface.getBoundingClientRect();
     const frame = viewport.getBoundingClientRect();
     const cx = frame.left + frame.width / 2;
     const cy = frame.top + frame.height / 2;
-    const x = anchor?.clientX ?? cx;
-    const y = anchor?.clientY ?? cy;
-    level = next;
-    viewport.classList.toggle('zoomed', level > 0);
-    surface.style.setProperty('--zoom-scale', magnifications[level]);
-    zoomButton.setAttribute('aria-pressed', String(level > 0));
-    zoomButton.setAttribute('aria-label', level > 0
-      ? 'Отдалить карту · ' + Math.round(magnifications[level] * 100) + '%' : 'Приблизить карту');
-    icon.dataset.icon = level > 0 ? 'zoom-out' : 'zoom-in';
-    if (focus) center(focus, behavior);
-    else if (before.width && before.height) {
+    const x = anchor?.x ?? cx;
+    const y = anchor?.y ?? cy;
+    const zoomed = next > magnifications[0];
+    if (next !== scale) {
+      scale = next;
+      viewport.classList.toggle('zoomed', zoomed);
+      surface.style.setProperty('--zoom-scale', scale);
+      zoomButton.setAttribute('aria-pressed', String(zoomed));
+      zoomButton.setAttribute('aria-label', zoomed
+        ? 'Отдалить карту · ' + Math.round(scale * 100) + '%' : 'Приблизить карту');
+      icon.dataset.icon = zoomed ? 'zoom-out' : 'zoom-in';
+    }
+    if (before.width && before.height) {
       const after = surface.getBoundingClientRect();
-      move(limited({ x: x - cx - ((x - before.left) / before.width - .5) * after.width,
-        y: y - cy - ((y - before.top) / before.height - .5) * after.height }));
+      move(limited({ x: (destination?.x ?? x) - cx - ((x - before.left) / before.width - .5) * after.width,
+        y: (destination?.y ?? y) - cy - ((y - before.top) / before.height - .5) * after.height }));
     }
     clearPreview();
   }
 
-  zoomButton.addEventListener('click', () => zoom(level ? 0 : 2));
+  function zoom(level, anchor, focus, behavior) {
+    zoomAt(magnifications[clamp(level, 0, magnifications.length - 1)],
+      anchor && { x: anchor.clientX, y: anchor.clientY });
+    if (focus) center(focus, behavior);
+  }
+
+  zoomButton.addEventListener('click', () => zoom(scale > 1 ? 0 : 2));
   viewport.addEventListener('wheel', event => {
     if (!event.ctrlKey || !event.deltaY) return;
     event.preventDefault();
-    if (drag) return;
+    if (drag || pinch) return;
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1);
     if (event.timeStamp - lastWheel > 160 || Math.sign(wheelDistance) !== Math.sign(delta)) wheelDistance = 0;
     lastWheel = event.timeStamp;
     wheelDistance += delta;
     if (Math.abs(wheelDistance) >= 30) {
-      zoom(level - Math.sign(wheelDistance), event);
+      const steps = wheelDistance < 0 ? magnifications : descendingMagnifications;
+      const next = steps.find(step => wheelDistance < 0 ? step > scale + .001 : step < scale - .001);
+      if (next !== undefined) zoomAt(next, { x: event.clientX, y: event.clientY });
       wheelDistance = 0;
     }
   }, { passive: false });
 
+  function pinchMetrics() {
+    const [first, second] = touches.values();
+    return {
+      center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+      distance: Math.max(1, Math.hypot(first.x - second.x, first.y - second.y)),
+    };
+  }
+
   viewport.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch') {
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touches.size >= 2) {
+        interrupt();
+        drag = null;
+        pinch = pinchMetrics();
+        suppressClick = true;
+        viewport.classList.add('panning');
+        for (const id of touches.keys()) viewport.setPointerCapture(id);
+        clearPreview();
+        return;
+      }
+    }
     if (drag || !event.isPrimary || event.button !== 0) return;
     suppressClick = false;
     interrupt();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: pan, active: false };
   });
   window.addEventListener('pointermove', event => {
+    if (touches.has(event.pointerId)) {
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch) {
+        const next = pinchMetrics();
+        const target = clamp(scale * next.distance / pinch.distance, magnifications[0], magnifications.at(-1));
+        zoomAt(target, pinch.center, next.center);
+        pinch = next;
+        return;
+      }
+    }
     if (event.pointerId !== drag?.id) return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
@@ -137,6 +177,20 @@ export function setupMapCamera({ viewport, surface, zoomButton, dragHint, reduce
   }, { passive: false });
 
   function release(event) {
+    if (touches.delete(event.pointerId) && pinch) {
+      if (touches.size >= 2) {
+        pinch = pinchMetrics();
+        return;
+      }
+      pinch = null;
+      if (touches.size === 1) {
+        const [[id, point]] = touches.entries();
+        drag = { id, x: point.x, y: point.y, start: pan, active: true };
+        return;
+      }
+      viewport.classList.remove('panning');
+      return;
+    }
     if (event.pointerId !== drag?.id) return;
     suppressClick = drag.active;
     drag = null;

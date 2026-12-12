@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://dertoofficial.github.io/Cronakin/game/">Играть в браузере</a></strong> &#160; · &#160;
+  <strong><a href="https://dertoofficial.github.io/Cronakin/game/">Пройти обучение в браузере</a></strong> &#160; · &#160;
   <strong><a href="https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/Cronakin-1.0.0-beta.3-Setup.exe">Скачать для Windows</a></strong> &#160; · &#160;
   <a href="https://dertoofficial.github.io/Cronakin/">Сайт</a> &#160; · &#160;
   <a href="https://github.com/dertoofficial/Cronakin/releases">Все версии</a>
@@ -22,8 +22,8 @@
 
 | Как играть | Что открыть |
 | --- | --- |
-| Вдвоём на одном экране или пройти обучение | [Браузерная версия](https://dertoofficial.github.io/Cronakin/game/) |
-| На Windows x64 | [Установщик EXE](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/Cronakin-1.0.0-beta.3-Setup.exe) или [переносная версия ZIP](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/Cronakin-1.0.0-beta.3-win-x64.zip) |
+| Обучение в браузере | [Браузерная демоверсия](https://dertoofficial.github.io/Cronakin/game/) |
+| Бесплатная полная версия для Windows x64 | [Установщик EXE](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/Cronakin-1.0.0-beta.3-Setup.exe) или [переносная версия ZIP](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/Cronakin-1.0.0-beta.3-win-x64.zip) |
 | На двух устройствах | [Запуск сервера для сетевых комнат](#сетевые-комнаты) |
 
 После установки откройте **Cronakin** из меню «Пуск». Если скачали ZIP, распакуйте всю папку и запустите `Cronakin.exe`. [Контрольные суммы SHA-256](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/SHA256SUMS.txt)
@@ -61,7 +61,7 @@ npm start
 
 ### Сетевые комнаты
 
-Запустите `npm start -- --lan` на одном компьютере. Откройте игру, нажмите «Играть с другом», создайте комнату и отправьте ссылку второму игроку в той же сети. Для игры через интернет разместите сервер за HTTPS и открывайте игру по его адресу. Клиент GitHub Pages поддерживает игру за одним экраном.
+Запустите `npm start -- --lan` на одном компьютере. Откройте игру, нажмите «Играть с другом», создайте комнату и отправьте ссылку второму игроку в той же сети. Для игры через интернет разместите сервер за HTTPS и открывайте игру по его адресу. На GitHub Pages доступна учебная партия.
 
 Сервер читает порт из `PORT`. Переменная `KINGDOM_DATA_DIR` задаёт каталог сохранения комнат. По умолчанию веб-сервер держит их в памяти до перезапуска.
 

@@ -42,13 +42,15 @@
         <nav class="start-content" aria-label="Главное меню">
           <div class="start-actions">
             <button id="start-play" class="menu-mode primary-button" type="button"><i class="ui-icon" data-icon="fortress" aria-hidden="true"></i><span id="start-play-label">Играть на одном экране</span></button>
-            <button id="start-online" class="menu-mode quiet-button" type="button"><i class="ui-icon" data-icon="room" aria-hidden="true"></i><span>Играть с другом</span></button>
+            <button id="start-online" class="menu-mode quiet-button" type="button" data-full-game><i class="ui-icon" data-icon="room" aria-hidden="true"></i><span>Играть с другом</span></button>
+            <a class="menu-mode quiet-button" href="../#versions" data-demo-only>Полная версия бесплатно</a>
           </div>
           <div class="start-library">
-            <button id="start-deck" class="menu-link" type="button"><i class="ui-icon" data-icon="deck" aria-hidden="true"></i>Колода и справочник</button>
-            <button id="start-tutorial" class="menu-link" type="button"><i class="ui-icon" data-icon="aim" aria-hidden="true"></i>Обучение</button>
+            <small data-demo-only>В браузере доступно обучение. Полноценные матчи — в версии для Windows.</small>
+            <button id="start-deck" class="menu-link" type="button" data-full-game><i class="ui-icon" data-icon="deck" aria-hidden="true"></i>Колода и справочник</button>
+            <button id="start-tutorial" class="menu-link" type="button" data-full-game><i class="ui-icon" data-icon="aim" aria-hidden="true"></i>Обучение</button>
             <button class="menu-link" type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog"><i class="menu-settings-icon" aria-hidden="true"></i>Настройки</button>
-            <button class="menu-link" type="button" data-changelog aria-haspopup="dialog"><i class="tool-emblem" data-tool="journal" aria-hidden="true"></i>Что нового</button>
+            <button class="menu-link" type="button" data-full-game data-changelog aria-haspopup="dialog"><i class="tool-emblem" data-tool="journal" aria-hidden="true"></i>Что нового</button>
           </div>
         </nav>
       </div>
@@ -71,14 +73,14 @@
               <li><strong>Возьми трон.</strong> Стену пробивают мечи, стрелы и копья. Удерживай трон три своих хода.</li>
             </ol>
             <p><kbd>1</kbd>–<kbd>4</kbd> — карты, <kbd>F</kbd> — следующий боец, <kbd>Esc</kbd> — отмена выбора или меню паузы.</p>
-            <p><kbd>Ctrl</kbd> + колёсико — приближение карты. <kbd>Shift</kbd> + нажатие на бойца — осмотр, даже если он в прицеле.</p>
+            <p>Разведи два пальца на карте или прокрути колёсико с <kbd>Ctrl</kbd>, чтобы приблизить. <kbd>Shift</kbd> + нажатие на бойца — осмотр, даже если он в прицеле.</p>
             <button class="quiet-button" type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog">Настройки</button>
           </div>
         </details>
         <button id="online-menu" class="hud-button" type="button" aria-label="Играть с другом">
           <i class="ui-icon" data-icon="room" aria-hidden="true"></i>
         </button>
-        <button id="tech-open" class="hud-button" type="button" aria-label="Древо технологий" aria-haspopup="dialog" aria-controls="tech-dialog">
+        <button id="tech-open" class="hud-button" type="button" data-full-game aria-label="Древо технологий" aria-haspopup="dialog" aria-controls="tech-dialog">
           <i class="ui-icon" data-icon="tree" aria-hidden="true"></i>
         </button>
         <button id="zoom" class="hud-button" type="button" aria-label="Приблизить карту" aria-pressed="false">
@@ -188,6 +190,7 @@
       <details class="result-stats"><summary>Статистика матча</summary><dl id="result-numbers"></dl></details>
       <div class="result-actions">
         <button id="result-replay" type="button" class="primary-button">Новый матч</button>
+        <a class="primary-button" href="../#versions" data-demo-only>Полная версия бесплатно</a>
         <button id="result-home" type="button" class="quiet-button">В меню</button>
       </div>
     </section>
@@ -204,12 +207,12 @@
         <button class="quiet-button" type="button" data-open-scale><i class="tool-emblem" data-tool="scale"></i>Размер интерфейса <output id="pause-scale-value"></output></button>
         <button class="quiet-button" type="button" id="pause-camera"><i class="ui-icon" data-icon="zoom-out"></i>Обзор карты</button>
         <button class="quiet-button" type="button" data-screenshot><i class="tool-emblem" data-tool="camera"></i>Снимок экрана <kbd>F12</kbd></button>
-        <button class="quiet-button" type="button" data-changelog><i class="tool-emblem" data-tool="journal"></i>Что нового</button>
-        <button class="quiet-button" type="button" id="pause-surrender"><i class="tool-emblem" data-tool="flag"></i>Сдаться</button>
+        <button class="quiet-button" type="button" data-full-game data-changelog><i class="tool-emblem" data-tool="journal"></i>Что нового</button>
+        <button class="quiet-button" type="button" id="pause-surrender" data-full-game><i class="tool-emblem" data-tool="flag"></i>Сдаться</button>
         <button class="quiet-button" type="button" id="pause-home"><i class="ui-icon" data-icon="fortress"></i>В главное меню</button>
       </div>
     </dialog>
-    <dialog id="scale-dialog" aria-labelledby="scale-title">
+    <dialog id="scale-dialog" aria-labelledby="scale-title" data-full-game>
       <header class="panel-head">
         <h2 id="scale-title">Размер интерфейса</h2>
         <form method="dialog"><button class="quiet-button" type="submit">Готово</button></form>
@@ -221,7 +224,7 @@
         <label><input type="radio" name="interface-size" value="115"><span>Крупный <small>115%</small></span></label>
       </fieldset>
     </dialog>
-    <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <dialog id="settings-dialog" aria-labelledby="settings-title" data-full-game>
       <header class="panel-head">
         <h2 id="settings-title">Настройки</h2>
         <form method="dialog"><button class="quiet-button" type="submit">Готово</button></form>
@@ -249,7 +252,7 @@
         <form method="dialog"><button class="quiet-button" aria-label="Закрыть">×</button></form></header>
       <div id="journal-entries"></div>
     </dialog>
-    <aside id="shot-toast" popover="manual" aria-live="polite" aria-relevant="additions"></aside>
+    <aside id="shot-toast" popover="manual" aria-live="polite" aria-relevant="additions" data-full-game></aside>
     <dialog id="counter-dialog" aria-labelledby="counter-title" aria-describedby="counter-preview">
       <header class="panel-head">
         <h2 id="counter-title"><i class="ui-icon" data-icon="aim" aria-hidden="true"></i> Контратака</h2>
