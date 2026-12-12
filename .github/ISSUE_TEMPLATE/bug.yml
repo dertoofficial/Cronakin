@@ -1,0 +1,38 @@
+name: Ошибка в игре
+description: Сбой, неверное действие или проблема с интерфейсом
+title: "[Ошибка] "
+labels: ["bug"]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Версия и платформа
+      placeholder: "Beta 3, Windows 11, приложение или название браузера"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Где возникла ошибка?
+      options:
+        - Игра на одном экране
+        - Сетевая комната
+        - Обучение
+        - Меню или редактор колоды
+        - Сайт или установка
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как повторить?
+      description: Укажите номер хода, выбранные карты и действия, если они важны.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что произошло и чего вы ожидали?
+      description: Можно приложить скриншот. Скройте коды комнат и личные данные.
+    validations:
+      required: true

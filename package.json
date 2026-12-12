@@ -17,7 +17,9 @@
     "start": "node serve.mjs",
     "desktop": "electron .",
     "site:build": "node tools/build-site.mjs",
-    "beta:win": "node tools/package-beta.mjs"
+    "beta:win": "node tools/package-beta.mjs",
+    "installer:win": "node tools/package-beta.mjs --installer",
+    "test": "node --test"
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",

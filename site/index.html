@@ -14,12 +14,14 @@
   <meta property="og:title" content="Cronakin — пошаговая стратегия">
   <meta property="og:description" content="Собери колоду, прорвись через стену и удержи трон. Браузерная игра для двоих.">
   <meta property="og:url" content="__SITE_URL__">
-  <meta property="og:image" content="__SITE_URL__battle.png">
+  <meta property="og:image" content="__SITE_URL__cover.jpg">
   <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="850">
-  <meta property="og:image:alt" content="Поле боя и колода призыва в Cronakin">
+  <meta property="og:image:height" content="490">
+  <meta property="og:image:alt" content="Бойцы Cronakin у ворот замка">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./game/assets/throne-crown-v1.png" type="image/png">
+  <link rel="preload" as="image" href="./game/assets/keep-pixel.png">
+  <link rel="preload" as="font" crossorigin type="font/woff2" href="./fonts/russo-one-cyrillic-400-normal.woff2">
   <link rel="stylesheet" href="./site.css">
   <script type="application/ld+json">
     {
@@ -27,7 +29,7 @@
       "@type": "VideoGame",
       "name": "Cronakin",
       "url": "__SITE_URL__",
-      "image": "__SITE_URL__battle.png",
+      "image": "__SITE_URL__cover.jpg",
       "description": "Пошаговая стратегия для двоих с пиксельными бойцами, осадой и захватом трона.",
       "inLanguage": "ru",
       "genre": "Turn-based strategy",
@@ -37,38 +39,76 @@
   </script>
 </head>
 <body>
-  <header class="wrap bar">
-    <a class="brand" href="./"><img src="./game/assets/throne-crown-v1.png" width="28" height="28" alt="">Cronakin</a>
-    <a class="repo" href="__REPO_URL__">GitHub ↗</a>
-  </header>
-  <main class="wrap">
-    <section class="hero" aria-labelledby="title">
-      <div class="intro">
-        <p class="edition">Пошаговая стратегия · бета 1.0</p>
-        <h1 id="title">Cronakin</h1>
-        <p class="pitch">Разрушь стену.<br>Удержи вражеский трон.</p>
-        <p>Собери колоду из четырёх карт и веди бойцов по полю. Чтобы победить, удерживай трон соперника три своих хода подряд.</p>
-        <div class="actions">
-          <a class="play" href="./game/">Играть в браузере</a>
-          <a class="download" href="__REPO_URL__/releases/tag/__RELEASE_TAG__">Скачать для Windows</a>
-        </div>
-        <p class="note">В браузере доступны обучение и игра вдвоём на одном экране.</p>
+  <header>
+    <nav class="wrap" aria-label="Навигация">
+      <a class="brand" href="./"><img src="./game/assets/throne-crown-v1.png" width="35" height="32" alt="">Cronakin</a>
+      <div class="links">
+        <a href="#army">Бойцы</a>
+        <a href="#guide">Как играть</a>
+        <a href="#versions">Версии</a>
       </div>
-      <figure class="battle">
-        <img src="./battle.png" width="1280" height="850" alt="Два королевства на изометрическом поле. Внизу четыре карты призыва и шкала маны." fetchpriority="high">
-        <figcaption>Поле боя и панель призыва</figcaption>
-      </figure>
+      <a class="repo" href="__REPO_URL__">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-label="Cronakin">
+      <div class="landscape">
+        <div class="sparks" aria-hidden="true"></div>
+        <div class="party" aria-label="Выбрать бойца">__PARTY__</div>
+      </div>
+      <div class="wrap intro">
+        <div class="kicker">Пошаговая стратегия для двоих</div>
+        <h1><img src="./cronakin.svg" alt="Cronakin" width="660" height="155"></h1>
+        <p>Собери отряд, прорвись за стену и удержи вражеский трон три хода подряд.</p>
+        <div class="actions">
+          <a class="btn play" href="./game/"><i class="triangle" aria-hidden="true"></i>Играть в браузере</a>
+          <a class="btn download" href="__EXE__"><i class="windows" aria-hidden="true"></i>Скачать .exe</a>
+        </div>
+        <a class="version" href="#versions">Windows x64 &nbsp;·&nbsp; __LABEL__</a>
+      </div>
     </section>
-    <section aria-labelledby="rules-title" class="rules">
-      <h2 id="rules-title">Как проходит матч</h2>
-      <dl>
-        <div><dt>Собери войско</dt><dd>Выбери четыре карты. Призывай бойцов за ману и размещай шахтёров, чтобы увеличить доход.</dd></div>
-        <div><dt>Открой технологии</dt><dd>Вложи ману в экономику, оборону, атаку или магию.</dd></div>
-        <div><dt>Возьми трон</dt><dd>Сломай стену, проведи бойца в тронный зал и защити его, пока идёт захват.</dd></div>
-      </dl>
-      <a class="rules-link" href="__REPO_URL__/blob/main/txt/document/%D0%9A%D0%BE%D0%B4%D0%B5%D0%BA%D1%81%20%D0%BA%D0%BE%D1%80%D0%BE%D0%BB%D0%B5%D0%B2%D1%81%D1%82%D0%B2.md">Читать свод правил ↗</a>
+    <section id="army" class="wrap section">
+      <h2 class="section-title"><span>Бойцы королевства</span></h2>
+      <div class="roster" aria-label="Карты бойцов">__ROSTER__</div>
+      <div class="profile" aria-live="polite" aria-atomic="true">__PROFILE__</div>
+    </section>
+    <section id="guide" class="guide">
+      <div class="wrap guide-inner">
+        <div>
+          <p class="caption">Правила матча</p>
+          <h2>От призыва до осады</h2>
+          <div class="steps">
+            <button type="button" data-slide="deck.webp" aria-pressed="false">
+              <i class="emblem deck" aria-hidden="true"></i><span>Собери колоду<small>Возьми до четырёх карт. В первый ход потрать пять маны на призыв или технологии.</small></span>
+            </button>
+            <button type="button" data-slide="battle.png" aria-pressed="true">
+              <i class="emblem flag" aria-hidden="true"></i><span>Захвати трон<small>Начиная со второго раунда каждым бойцом можно шагнуть или атаковать. Удерживай трон одним бойцом три своих хода.</small></span>
+            </button>
+            <button type="button" data-slide="tree.webp" aria-pressed="false">
+              <i class="emblem tree" aria-hidden="true"></i><span>Открой технологии<small>Вложи ману в экономику, оборону, атаку или магию. В новом матче дерево откроется заново.</small></span>
+            </button>
+          </div>
+          <a class="text-link" href="__RULES__">Свод правил ↗</a>
+        </div>
+        <button class="battle" type="button" aria-label="Увеличить скриншот">
+          <img src="./battle.png" width="1280" height="850" alt="Поле боя с двумя королевствами и колодой" loading="lazy">
+          <span aria-hidden="true">⤢</span>
+        </button>
+      </div>
+    </section>
+    <section id="versions" class="wrap section versions">
+      <div><p class="caption">__LABEL__</p><h2>Где играть</h2></div>
+      <div class="platform"><h3>В браузере</h3><p>Пройди обучение или сыграй вдвоём на одном экране.</p>
+        <a class="btn play" href="./game/">Начать игру</a></div>
+      <div class="platform"><h3>Windows x64</h3><p>Установи игру на компьютер. Для сетевой партии нужен общий сервер.</p>
+        <a class="btn download" href="__EXE__">Скачать .exe</a>
+        <a class="text-link" href="__REPO_URL__/releases/tag/__RELEASE_TAG__">ZIP и список изменений ↗</a></div>
     </section>
   </main>
-  <footer class="wrap bar footer"><span>Cronakin · Создатель проекта kunov</span><a href="__REPO_URL__/issues">Сообщить об ошибке ↗</a></footer>
+  <footer><div class="wrap"><span>Cronakin &nbsp;·&nbsp; Автор игры — kunov</span>
+    <a href="__REPO_URL__/issues/new/choose">Сообщить об ошибке ↗</a></div>
+  </footer>
+  <dialog id="viewer" aria-label="Скриншот игры"><button type="button" aria-label="Закрыть">×</button><img alt=""></dialog>
+  <script type="module" src="./site.js"></script>
 </body>
 </html>

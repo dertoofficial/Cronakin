@@ -2,6 +2,7 @@ import { packager } from '@electron/packager';
 import { access, mkdir, mkdtemp } from 'node:fs/promises';
 import { join } from 'node:path';
 import manifest from '../package.json' with { type: 'json' };
+import { buildInstaller } from './windows-installer.mjs';
 
 // Only the shipped runtime belongs in app.asar. Private design notes and drawing tools stay in the project.
 const runtime = /^(?:(?:assets|src)(?:\/|$)|package\.json$|index\.html$|preload\.cjs$|desktop\.mjs$|serve\.mjs$)/;
@@ -24,4 +25,5 @@ const directories = await packager({
 for (const directory of directories) {
   await mkdir(join(directory, 'screenshots'), { recursive: true });
   console.log(directory);
+  if (process.argv.includes('--installer')) await buildInstaller(directory);
 }

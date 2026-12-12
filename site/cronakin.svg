@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-3 -3 132 31" role="img" aria-label="Cronakin" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#fff7cc"/><stop offset=".44" stop-color="#ffe6a2"/>
+      <stop offset=".45" stop-color="#ffcf67"/><stop offset="1" stop-color="#f7a73b"/>
+    </linearGradient>
+    <path id="name" fill-rule="evenodd" d="
+      M4 0H16V7H12V4H6V5H5V17H6V18H12V15H16V21H14V22H3V20H1V18H0V4H2V2H4Z
+      M19 3H31V4H33V6H34V12H32V14H30V16H32V18H34V22H29V20H27V17H25V15H24V22H19ZM24 7V11H28V10H29V8H28V7Z
+      M39 3H49V5H51V20H49V22H39V21H37V19H36V6H37V5H39ZM42 7V8H41V17H42V18H45V17H46V8H45V7Z
+      M54 3H59V6H61V9H63V12H64V3H69V22H64V19H62V16H60V13H59V22H54Z
+      M71 22V9H72V6H74V3H84V6H86V9H87V22H82V16H76V22ZM77 7V9H76V12H82V9H81V7Z
+      M90 3H95V10H97V8H99V5H100V3H106V6H104V9H102V11H100V14H102V16H104V19H106V22H100V20H99V18H97V15H95V22H90Z
+      M108 3H113V22H108Z
+      M116 3H121V7H123V10H125V13H126V3H131V22H126V19H124V16H122V13H121V22H116Z"/>
+  </defs>
+  <g transform="scale(.96 1)">
+    <use xlink:href="#name" y="3" stroke="#180f24" stroke-width="4" fill="#180f24"/>
+    <use xlink:href="#name" stroke="#180f24" stroke-width="4"/>
+    <use xlink:href="#name" y="2" stroke="#813c26" stroke-width="1.2" fill="#813c26"/>
+    <use xlink:href="#name" y="1" fill="#b46527"/>
+    <use xlink:href="#name" fill="url(#metal)"/>
+    <path fill="#fffce4" d="M4 0H16V1H4ZM19 3H31V4H19ZM39 3H49V4H39ZM54 3H59V4H54ZM64 3H69V4H64ZM74 3H84V4H74ZM90 3H95V4H90ZM100 3H106V4H100ZM108 3H113V4H108ZM116 3H121V4H116ZM126 3H131V4H126Z"/>
+  </g>
+</svg>

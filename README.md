@@ -1,33 +1,79 @@
-# Cronakin
+<p align="center">
+  <a href="https://dertoofficial.github.io/Cronakin/"><img src="site/cover.jpg" width="100%" alt="Cronakin — пошаговая стратегия для двоих"></a>
+</p>
 
-Пошаговая стратегия для двоих с пиксельными бойцами, колодами призыва и осадой королевств. Собери колоду из четырёх карт, разбей вражескую стену и удержи трон три своих хода подряд.
+<p align="center">
+  <strong><a href="https://dertoofficial.github.io/Cronakin/game/">Играть в браузере</a></strong> &#160; · &#160;
+  <strong><a href="https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/Cronakin-1.0.0-beta.3-Setup.exe">Скачать для Windows</a></strong> &#160; · &#160;
+  <a href="https://dertoofficial.github.io/Cronakin/">Сайт</a> &#160; · &#160;
+  <a href="https://github.com/dertoofficial/Cronakin/releases">Все версии</a>
+</p>
 
-[Играть в браузере](https://dertoofficial.github.io/Cronakin/game/) · [Сайт проекта](https://dertoofficial.github.io/Cronakin/) · [Сборка для Windows](https://github.com/dertoofficial/Cronakin/releases/tag/v1.0.0-beta.3) · [Свод правил](<txt/document/Кодекс королевств.md>)
+<p align="center">
+  <a href="https://github.com/dertoofficial/Cronakin/actions/workflows/checks.yml"><img alt="Проверки" src="https://github.com/dertoofficial/Cronakin/actions/workflows/checks.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/dertoofficial/Cronakin/releases/tag/v1.0.0-beta.3"><img alt="Версия" src="https://img.shields.io/github/v/release/dertoofficial/Cronakin?include_prereleases&amp;label=beta&amp;color=7658bc"></a>
+</p>
 
-![Поле боя, бойцы и колода в Cronakin](site/battle.png)
+## Cronakin
 
-- Два игрока передают ход на одном экране. Для начала можно пройти обучение.
-- Поле 20 × 20 меняется от матча к матчу. Ландшафт влияет на перемещение и бой.
-- Мана нужна для призыва и открытия технологий. Шахтёры пополняют её запас.
-- Каждым бойцом можно шагнуть или атаковать в свой ход. У отдельных бойцов есть способности.
+Два королевства, поле 20 × 20 и до четырёх карт на игрока. Можно вложить первые пять маны в добычу, открыть направление технологий или сразу вывести отряд к стене. Победит тот, чей боец удержит вражеский трон три своих хода подряд.
+
+**Cronakin is a turn-based strategy game for two players.** Build a deck, manage mana, research technologies and capture the rival throne. The current beta is in Russian.
+
+| Как играть | Что открыть |
+| --- | --- |
+| Вдвоём на одном экране или пройти обучение | [Браузерная версия](https://dertoofficial.github.io/Cronakin/game/) |
+| На Windows x64 | [Установщик EXE](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/Cronakin-1.0.0-beta.3-Setup.exe) или [переносная версия ZIP](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/Cronakin-1.0.0-beta.3-win-x64.zip) |
+| На двух устройствах | [Запуск сервера для сетевых комнат](#сетевые-комнаты) |
+
+После установки откройте **Cronakin** из меню «Пуск». Если скачали ZIP, распакуйте всю папку и запустите `Cronakin.exe`. [Контрольные суммы SHA-256](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.3/SHA256SUMS.txt)
+
+### Первый матч
+
+1. Выберите колоду в главном меню. В первом раунде оба игрока расставляют бойцов и открывают технологии.
+2. Перетащите карту на подсвеченную клетку. Шахтёры занимают рабочие места и приносят ману в начале хода.
+3. Со второго раунда каждый боец может шагнуть или атаковать. Нажмите **F**, чтобы перейти к следующему бойцу.
+4. Разрушьте стену и займите центральную клетку тронного зала. С 21-го раунда стены теряют по 1 HP за раунд. Матч длится до 40 раундов.
+
+[Свод правил](<txt/document/Кодекс королевств.md>) · [Карточки бойцов](https://dertoofficial.github.io/Cronakin/#army)
+
+![Поле боя и панель призыва](site/battle.png)
+
+<details>
+<summary>Редактор колоды и древо технологий</summary>
+
+![Выбор колоды](site/deck.webp)
+![Древо технологий](site/tree.webp)
+
+</details>
 
 ## Запуск из исходников
 
-Для локальной игры нужен Node.js 22 или новее.
+Для разработки используйте Node.js 22.12+ и npm. Сервер и тесты работают на встроенных модулях Node.js.
 
 ```sh
+git clone https://github.com/dertoofficial/Cronakin.git
+cd Cronakin
 npm start
 ```
 
-Открой [игру на локальном сервере](http://localhost:8080). В браузерной версии на GitHub Pages доступны обучение и матч на одном экране. Для сетевых комнат запусти сервер. Для игры в одной сети используй `npm start -- --lan`, для игры через интернет потребуется размещённый Node.js-сервер с HTTPS.
+Откройте [localhost:8080](http://localhost:8080). Чтобы запустить настольную версию, выполните `npm ci`, затем `npm run desktop`.
 
-```sh
-npm ci
-npm run desktop
-```
+### Сетевые комнаты
 
-Собрать версию для Windows можно командой `npm run beta:win`. Команда `npm run site:build` собирает сайт и браузерную демоверсию в `dist/site`.
+Запустите `npm start -- --lan` на одном компьютере. Откройте игру, нажмите «Играть с другом», создайте комнату и отправьте ссылку второму игроку в той же сети. Для игры через интернет разместите сервер за HTTPS и открывайте игру по его адресу. Клиент GitHub Pages поддерживает игру за одним экраном.
 
-## Автор
+Сервер читает порт из `PORT`. Переменная `KINGDOM_DATA_DIR` задаёт каталог сохранения комнат. По умолчанию веб-сервер держит их в памяти до перезапуска.
 
-Создатель и руководитель проекта — **kunov**. Cronakin находится в бета-версии.
+### Сборка и разработка
+
+| Команда | Результат |
+| --- | --- |
+| `npm test` | Проверки правил и сетевого сервера |
+| `npm run site:build` | Сайт и браузерная версия в `dist/site` |
+| `npm run beta:win` | Папка игры для Windows x64 в `dist` |
+| `npm run installer:win` | Установщик для Windows x64. Требуются Windows и NSIS 3 с `makensis.exe` в PATH или в переменной `MAKENSIS` |
+
+[Как участвовать в разработке](CONTRIBUTING.md) · [Сообщить об ошибке](https://github.com/dertoofficial/Cronakin/issues/new/choose)
+
+Создатель и руководитель проекта — **kunov**. Веб-шрифты распространяются на условиях SIL Open Font License. [Golos Text](site/fonts/golos-text-LICENSE.txt) · [Russo One](site/fonts/russo-one-LICENSE.txt)
