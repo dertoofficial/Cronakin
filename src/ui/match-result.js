@@ -1,4 +1,4 @@
-import { thrones } from '../map/board.js';
+import { cellKey, thrones } from '../map/board.js';
 import { units } from '../data/units.js';
 import { lastRound, roundNumber } from '../game/match.js';
 import { playSound } from './sound.js';
@@ -29,7 +29,9 @@ function resultNumbers(match) {
   const compare = values => [0, 1].map(i => sides[i] + ' ' + values[i]).join(' · ');
   return [
     row('Раунд', roundNumber(match)),
+    ...(match.breachedAt ? [row('Падение стен, раунд', compare(match.breachedAt.map(round => round ?? '—')))] : []),
     row('Урон стенам', compare(match.wallDamage ?? [0, 0])),
+    row('Удержание трона', compare(match.holds.map(count => count + '/3'))),
     row('Бойцов на поле', compare([0, 1].map(i => match.units.filter(u => u.owner === i && !units[u.kind].passive).length))),
   ];
 }
@@ -37,6 +39,7 @@ function resultNumbers(match) {
 // The match owns the outcome. Repeated room snapshots only refresh this ceremony once.
 export function setupMatchResult({ positionOnMap, focusThrone, goHome, replay }) {
   const screen = document.querySelector('#game-screen');
+  const battlefield = screen.querySelector('.layout');
   const panel = document.querySelector('#match-result');
   const title = panel.querySelector('#result-title');
   const description = panel.querySelector('#result-description');
@@ -60,26 +63,35 @@ export function setupMatchResult({ positionOnMap, focusThrone, goHome, replay })
   return function renderResult(match, training, room) {
     if (screen.hidden || match.winner == null) {
       if (active) {
+        active.holder?.removeAttribute('data-champion');
         active = null;
+        battlefield.inert = false;
         panel.hidden = standard.hidden = true;
         delete screen.dataset.victor;
+        screen.removeAttribute('data-throne');
       }
       return;
     }
     const side = match.winner;
     const cell = side !== 'draw' && (!match.resultReason || match.resultReason === 'throne') ? thrones[1 - side] : null;
     if (active?.side === side && active.room === room?.code && active.reason === match.resultReason && active.training === Boolean(training)) return;
-    active = { side, cell, room: room?.code, reason: match.resultReason, training: Boolean(training) };
-    title.textContent = training ? 'Обучение пройдено' : side === 'draw' ? 'Ничья' : sides[side] + ' победили!';
+    active?.holder?.removeAttribute('data-champion');
+    const holder = cell && battlefield.querySelector(`.piece[data-cell="${cellKey(cell)}"]`);
+    holder?.setAttribute('data-champion', '');
+    active = { side, cell, holder, room: room?.code, reason: match.resultReason, training: Boolean(training) };
+    title.textContent = training && cell ? 'Обучение пройдено' : side === 'draw' ? 'Ничья' : sides[side] + ' победили!';
     description.textContent = describeResult(match);
     panel.querySelector('details').open = false;
     panel.querySelector('#result-numbers').replaceChildren(...resultNumbers(match));
     replayButton.hidden = Boolean(room || training);
     for (const popup of document.querySelectorAll('dialog[open]')) popup.close();
+    battlefield.inert = true;
     screen.dataset.victor = side;
+    screen.toggleAttribute('data-throne', Boolean(cell));
     if (cell) positionOnMap(standard, cell);
     standard.hidden = !cell;
     panel.hidden = false;
+    panel.scrollTop = 0;
     playSound('victory');
     if (!document.querySelector('dialog[open]')) title.focus({ preventScroll: true });
     if (cell) frameThrone(true);

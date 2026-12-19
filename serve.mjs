@@ -11,7 +11,7 @@ const publicFolders = {
   'src/game': /^[\w-]+\.js$/,
   'src/map': /^[\w-]+\.js$/,
   'src/data': /^[\w-]+\.js$/,
-  assets: /^[\w-]+\.(?:webp|png)$/,
+  assets: /^(?:[\w-]+\.(?:webp|png)|cronakin\.svg|russo-one-[\w-]+\.woff2)$/,
 };
 for (const [folder, accepted] of Object.entries(publicFolders)) {
   const entries = readdirSync(new URL('./' + folder + '/', import.meta.url), { withFileTypes: true });
@@ -22,7 +22,7 @@ for (const [folder, accepted] of Object.entries(publicFolders)) {
   }
 }
 
-const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', png: 'image/png', webp: 'image/webp' };
+const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp' };
 const policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 
 export function startGameServer({ port, host = '127.0.0.1', lan = false, dataDir }) {

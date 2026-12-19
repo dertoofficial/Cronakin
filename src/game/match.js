@@ -1,7 +1,7 @@
 import { canBreachWall, decks, defaultDeck, units, validDeckCards } from '../data/units.js';
 import {
   canSummonAt, cellKey, createOre, distance, inside, isMine, isWallPost, minesPerKingdom, size, thrones,
-  wallBlocksShot, wallOwner, wallStrength,
+  wallBlocksShot, wallOwner, wallRows, wallStrength,
 } from '../map/board.js';
 import { abilities, abilityError, applyAbility } from './abilities.js';
 import { attackDamage, finishCombatTurn, hitUnit, previewHit, startCombatTurn } from './combat.js';
@@ -236,17 +236,46 @@ export function listBoardTargets(state, { unitId, summonKind, skill, climb = fal
   return targets;
 }
 
-export function availableUnitAction(state, unit) {
+export function unitActionKind(state, unit) {
   if (!unit || !canUseUnits(state, unit.owner) || units[unit.kind].passive) return null;
-  if (listBoardTargets(state, { unitId: unit.id }).size) return 'У тебя ещё есть доступный шаг или атака.';
-  if (unit.kind === 'bow' && listBoardTargets(state, { unitId: unit.id, climb: true }).size) return 'Лучник может подняться на стену.';
+  if (listBoardTargets(state, { unitId: unit.id }).size) return 'attackOrMove';
+  if (unit.kind === 'bow' && listBoardTargets(state, { unitId: unit.id, climb: true }).size) return 'climb';
   for (const [skill, spec] of Object.entries(abilities)) {
     if (spec.kind !== unit.kind) continue;
     if (spec.range ? listBoardTargets(state, { unitId: unit.id, skill }).size : !abilityError(unit, { skill, cell: unit })) {
-      return 'У твоего бойца готова способность.';
+      return 'skill';
     }
   }
   return null;
+}
+
+export function availableUnitAction(state, unit) {
+  switch (unitActionKind(state, unit)) {
+    case 'attackOrMove': return 'У тебя ещё есть доступный шаг или атака.';
+    case 'climb': return 'Лучник может подняться на стену.';
+    case 'skill': return 'У твоего бойца готова способность.';
+    default: return null;
+  }
+}
+
+export function hasSummon(state) {
+  if (state.winner !== null || state.pendingCounterattack) return false;
+  const owner = state.turn;
+  const affordable = deckFor(state, owner).cards.filter(kind => units[kind].cost <= state.mana[owner]);
+  if (!affordable.length) return false;
+  const index = indexPositions(state);
+  // All fighters share placement rules. Miners require a workplace.
+  const fighter = affordable.find(kind => kind !== 'miner');
+  const first = owner === 0 ? 0 : wallRows[1] + 1;
+  const limit = owner === 0 ? wallRows[0] : size;
+  for (let y = first; y < limit; y++) {
+    for (let x = 0; x < size; x++) {
+      const cell = { x, y };
+      const kind = isMine(cell, owner) ? 'miner' : fighter;
+      if (affordable.includes(kind) && inspectedAction(state, { type: 'summon', kind, cell }, index).ok) return true;
+    }
+  }
+  return false;
 }
 
 export function skippedAction(state) {
@@ -333,7 +362,7 @@ export function applyCommand(previous, command, player = previous.turn) {
     state.turnNumber++;
     if (state.turnNumber % 2 === 1 && roundNumber(state) >= siegeStartRound) {
       for (const side of [0, 1]) damageWall(state, side, Math.min(1, state.walls[side]));
-      if (state.walls.some(hp => hp > 0) || previous.walls.some(hp => hp > 0)) state.lastEvent = 'Долгая осада: стены потеряли по 1 HP.';
+      if (previous.walls.some(Boolean) && !state.walls.some(Boolean)) state.lastEvent = 'Долгая осада разрушила последние укрепления.';
     }
     return { ok: true, state: startTurn(state, 1 - owner) };
   }
@@ -405,6 +434,8 @@ function damageWall(state, side, damage) {
   if (damage <= 0) return;
   state.walls[side] = Math.max(0, Math.round((state.walls[side] - damage) * 10) / 10);
   if (state.walls[side] > 0) return;
+  state.breachedAt ??= [null, null];
+  state.breachedAt[side] = roundNumber(state);
   for (const unit of state.units) {
     if (unit.owner !== side || !unit.onWall) continue;
     delete unit.onWall;

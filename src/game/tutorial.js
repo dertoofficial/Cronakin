@@ -1,4 +1,4 @@
-import { createMatch } from './match.js';
+import { createMatch, listBoardTargets } from './match.js';
 import { distance, thrones } from '../map/board.js';
 
 export function createTutorialMatch() {
@@ -13,24 +13,46 @@ export function createTutorialMatch() {
   return match;
 }
 
-export function tutorialPrompt(match, summoned, selected) {
-  if (match.winner === 0) return 'Трон захвачен. Обучение пройдено!';
-  if (!summoned) return 'Выбери карту мечника внизу и призови его на отмеченную клетку.';
-  const spearhead = match.units.find(unit => unit.id === 1);
-  if (selected && selected.id !== spearhead.id && !selected.spent) {
-    return 'У этого мечника свой шаг. Нажми на соседнюю клетку или вернись к мечнику у вражеской стены.';
+// Use the same restricted targets for the turn count, selection and board.
+export function tutorialTargets(match, summoned, actor) {
+  if (!summoned || !actor) return new Map();
+  const targets = listBoardTargets(match, { unitId: actor.id });
+  if (actor.id !== 1) return targets;
+  const goal = match.walls[1] ? { x: 9, y: 14 } : thrones[1];
+  for (const [key, action] of targets) {
+    if (action.marker === 'move' && distance(action.command.cell, goal) >= distance(actor, goal)) targets.delete(key);
   }
-  if (spearhead.spent) {
-    return match.units.some(unit => unit.owner === 0 && !unit.spent)
-      ? 'Этот мечник уже действовал. Можешь сходить другим или передать ход.'
-      : 'Оба мечника действовали. Передай ход. В обучении противник пропускает очередь.';
+  return targets;
+}
+
+export function tutorialPrompt(match, summoned, actor, summoning = false) {
+  if (match.winner !== null) return match.winner === 0
+    ? { title: 'Обучение пройдено', hint: 'Трон захвачен!' }
+    : { title: 'Матч окончен', hint: 'Попробуй пройти обучение ещё раз.' };
+  if (!summoned) return summoning
+    ? { title: 'Призови мечника', hint: 'Нажми на свободную клетку в зелёной зоне за синей стеной.' }
+    : { title: 'Первый призыв', hint: 'Выбери карту мечника внизу экрана.' };
+
+  if (match.units.some(unit => unit.owner === 0 && distance(unit, thrones[1]) === 0)) {
+    return { title: 'Удержание ' + match.holds[0] + '/3', hint: 'Оставь мечника на троне и нажми «Завершить ход».' };
   }
-  if (match.walls[1]) {
-    return spearhead.y < 14
-      ? 'Выбери мечника у красной стены и сделай шаг ближе.'
-      : 'Нажми на участок стены с красным контуром. Мечник пробьёт её одним ударом.';
+  const lead = match.units.find(unit => unit.id === 1);
+  if (actor && actor.id !== lead.id && !actor.spent) {
+    return { title: 'Второй мечник', hint: lead.spent
+      ? 'Можешь шагнуть на светлую клетку или завершить ход.'
+      : 'Можешь шагнуть на светлую клетку или выбрать передового мечника.' };
   }
-  return distance(spearhead, thrones[1]) > 0
-    ? 'Проведи мечника к золотому трону красных. Передавай ход после каждого шага.'
-    : 'Оставь мечника на троне и заверши ход. Удержание ' + match.holds[0] + '/3.';
+  if (lead.spent) {
+    return { title: !match.walls[1] && lead.y === 14 ? 'Стена разрушена' : 'Шаг сделан',
+      hint: 'Нажми «Завершить ход». В обучении соперник пропускает свой ход.' };
+  }
+  if (actor?.id !== lead.id) {
+    return { title: 'Выбери мечника', hint: match.walls[1]
+      ? 'Нажми на мечника у красной стены.'
+      : 'Выбери передового мечника у красного королевства.' };
+  }
+  if (match.walls[1]) return lead.y < 14
+    ? { title: 'Шаг к стене', hint: 'Нажми на светлую клетку у красной стены.' }
+    : { title: 'Пробей стену', hint: 'Нажми на участок стены с красным контуром. Хватит одного удара.' };
+  return { title: 'Шаг к трону', hint: 'Выбери светлую клетку ближе к золотому трону красных.' };
 }

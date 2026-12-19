@@ -108,13 +108,14 @@ await Promise.all([
   ),
   writeFile(join(game, 'index.html'), demo),
   cp(join(root, 'site', 'fonts'), join(output, 'fonts'), { recursive: true }),
-  ...['site.css', 'site.js', 'battle.webp', 'keep.webp', 'keep-small.webp', 'deck.webp', 'tree.webp', 'cronakin.svg', 'cover.jpg'].map((file) =>
+  ...['site.css', 'site.js', 'battle.webp', 'keep.webp', 'keep-small.webp', 'deck.webp', 'tree.webp', 'cover.jpg'].map((file) =>
     copyFile(join(root, 'site', file), join(output, file)),
   ),
   ...['assets'].map((folder) =>
     cp(join(root, folder), join(game, folder), {
       recursive: true,
-      filter: (path) => path === join(root, folder) || (!path.endsWith('keep-pixel.png') && /\.(png|webp)$/.test(extname(path))),
+      filter: (path) => path === join(root, folder) ||
+        (!path.endsWith('keep-pixel.png') && /\.(png|webp|svg|woff2)$/.test(extname(path))),
     }),
   ),
 ]);

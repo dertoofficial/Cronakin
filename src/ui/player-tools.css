@@ -14,10 +14,7 @@ input, textarea, [contenteditable="true"] { user-select: text; }
 .start-content, #pause-dialog, #scale-dialog, #settings-dialog, #room-dialog, #tech-dialog, .royal-sheet[open] {
   background: var(--court); border-color: var(--rivets); border-top-color: var(--royal);
 }
-#deck-dialog { background: #283e4b; }
-.start-art { background: #24283a url("../../assets/keep-banner-v2.webp") 64% 48% / cover no-repeat; }
-.start-legend { padding: 14px 18px; background: #181b2ae8; border-inline-start: 3px solid #7892ff; }
-@media (max-width: 760px) { .start-art { background-image: url("../../assets/keep-banner-v2-compact.webp"); } }
+#deck-dialog { background: var(--court); }
 .pause-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .pause-actions button,.settings-scale,#room-share button,#room-exit { display: flex; align-items: center; gap: .5rem; }
 .pause-actions #resume-match,.pause-actions #pause-home { grid-column: 1 / -1; }

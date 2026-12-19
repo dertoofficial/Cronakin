@@ -1,27 +1,36 @@
-#game-screen[data-victor="0"] { --cloth: #495ed5; --seam: #35478c; }
-#game-screen[data-victor="1"] { --cloth: #bb4b5f; --seam: #822f48; }
-#game-screen[data-victor] :is(.battle-tools,.battle-hud,.battle-controls,.deck,.turn-controls,.arena-head,.arena-footer,#tutorial-exit,.throne-marker) { display: none; }
+#game-screen[data-victor="0"] { --cloth: var(--royal); --seam: var(--royal-deep); }
+#game-screen[data-victor="1"] { --cloth: #c14357; --seam: #85273e; }
+#game-screen[data-victor="draw"] { --cloth: var(--rivets); --seam: var(--court-raised); }
+#game-screen[data-victor] :is(.battle-tools,.battle-hud,.battle-controls,.deck,.turn-controls,.arena-head,.arena-footer,#tutorial-exit,.throne-marker,.tutorial-step,.turn-handoff,#map-effects) { display: none; }
 #game-screen[data-victor] .arena { pointer-events: none; }
-#match-result {
-  position: absolute; z-index: 12; bottom: max(18px, 5dvh, env(safe-area-inset-bottom));
-  left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: clamp(10px, 2vw, 22px);
-  width: max-content; max-width: calc(100% - 24px);
-  padding: 14px clamp(15px, 2.4vw, 32px);
-  border: 1px solid #b89868; border-top: 3px solid #d0ac73; border-radius: 8px;
-  background: linear-gradient(145deg, #344757, #22333f 72%); color: var(--parchment);
-  box-shadow: 0 4px #182733, 0 10px 28px #12233288;
+#game-screen[data-victor]::after {
+  content: ''; position: absolute; inset: 0; z-index: 11;
+  pointer-events: none; background: #12152699;
 }
-.result-copy { min-width: 0; }
-#result-title { color: var(--parchment); font: bold clamp(1.4rem, 3.3vw, 2.65rem)/1.03 Georgia,serif; }
+
+#match-result {
+  position: absolute; z-index: 12; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; text-align: center;
+  width: min(32rem,calc(100% - 24px)); max-height: calc(100dvh - 28px); overflow-y: auto;
+  gap: 12px; padding: 0 clamp(14px,3vw,32px) 22px;
+  border: 1px solid var(--rivets); border-top: 4px solid var(--cloth); border-radius: 9px;
+  color: var(--ink); background: var(--court); box-shadow: 0 5px 0 var(--shadow), 0 15px 36px #10122990;
+}
+#match-result[hidden] { display: none; }
+#result-title { color: var(--ink); font: 400 clamp(1.4rem, 3vw, 2.25rem)/1.1 var(--title-type); text-wrap: balance; }
 #result-title:focus { outline: none; }
-#result-description { margin-top: 5px; color: #d0dbe0; font-size: clamp(.83rem, 1.35vw, .96rem); }
-.result-actions { display: flex; gap: 6px; white-space: nowrap; }
-.result-actions button { min-height: 44px; }
+#result-description { margin-top: 7px; color: var(--muted); font-size: clamp(.88rem, 1.35vw, 1rem); line-height: 1.35; text-wrap: balance; }
+.result-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.result-actions :is(button,a) { min-height: 44px; }
+.result-stats { width: 100%; color: var(--muted); border-block: 1px solid var(--rivets); }
+.result-stats summary { cursor: pointer; padding: 12px; font-size: .9rem; font-weight: 650; }
+.result-stats summary:hover { color: var(--ink); }
+#result-numbers { margin: 0 0 8px; }
+#result-numbers div { display: flex; justify-content: space-between; gap: 10px; padding: 4px; font-size: .85rem; text-align: left; }
+#result-numbers dd { margin: 0; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
 .victory-ribbon {
-  align-self: stretch; flex: 0 0 clamp(46px,7vw,78px); min-height: 60px; position: relative;
-  margin: -14px 0 -5px;
-  background: linear-gradient(90deg,var(--seam) 6%,var(--brass) 6% 9%,var(--cloth) 9% 91%,var(--brass) 91% 94%,var(--seam) 94%);
+  position: relative; width: 62px; height: 66px;
+  background: var(--cloth); border-inline: 4px solid var(--seam);
   clip-path: polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);
 }
 .victory-ribbon i, .throne-standard::before {
@@ -29,9 +38,28 @@
   image-rendering: pixelated;
 }
 .victory-ribbon i { position: absolute; inset: 10% 15% 24%; }
+
+/* The camera centres the captured tile on the map's origin. Reserve space for
+   it above the results, or alongside them on a landscape phone. */
+#game-screen[data-throne] { --hero-x: 50%; --hero-y: 30%; }
+#game-screen[data-throne] #map-viewport { inset: 0; }
+#game-screen[data-throne] #map-viewport .map-surface {
+  --overview-width: clamp(700px, min(320vw, 170dvh), 1600px);
+  left: var(--hero-x); top: var(--hero-y);
+}
+#game-screen[data-throne]::after {
+  background: radial-gradient(circle at var(--hero-x) calc(var(--hero-y) - 6dvh), transparent 16vmin, #141627a8 60vmin);
+}
+/* Override the normal depth order when adjacent fighters overlap the throne. */
+#game-screen[data-throne] .piece[data-champion] { z-index: 69 !important; }
+#game-screen[data-throne] .piece[data-champion] .sprite { opacity: 1; filter: none; }
+#game-screen[data-throne] .piece:not([data-champion]) { opacity: .55; }
+#game-screen[data-throne] .piece::before,
+#game-screen[data-throne] .piece-health { display: none; }
+#game-screen[data-throne] #match-result { top: 70%; max-height: calc(60dvh - 28px); }
 .throne-standard {
-  position: absolute; z-index: 70; width: clamp(27px, 3.3%, 69px); aspect-ratio: 1/1.6;
-  transform: translate(-88%,-98%); pointer-events: none;
+  position: absolute; z-index: 70; width: 3.4%; aspect-ratio: 1/1.6;
+  transform: translate(-168%,-98%); pointer-events: none;
   border-right: 3px solid #bd955b;
 }
 .throne-standard::before {
@@ -40,13 +68,19 @@
 }
 .throne-standard::after {
   content: ''; position: absolute; inset: 4% 0 50% 0;
-  background: linear-gradient(0deg,var(--seam) 10%,var(--cloth) 14% 47%,var(--brass) 47% 54%,var(--cloth) 54%);
+  background: linear-gradient(0deg,var(--seam) 10%,var(--cloth) 10% 47%,var(--ink) 47% 54%,var(--cloth) 54%);
   clip-path: polygon(0 6%,100% 0,100% 87%,0 100%,18% 52%);
   transform-origin: right center;
 }
-@media (max-width: 690px) {
-  #match-result { display: grid; grid-template-columns: 48px 1fr; width: min(420px, calc(100% - 24px)); gap: 10px; }
-  .result-actions { grid-column: 2; flex-wrap: wrap; }
+@media (min-width: 520px) and (max-height: 690px) {
+  #game-screen[data-throne] { --hero-x: 23%; --hero-y: 56%; }
+  #game-screen[data-throne] #match-result {
+    top: 50%; left: 72%; width: min(32rem, calc(56vw - 24px)); max-height: calc(100dvh - 28px);
+  }
+}
+@media (max-height: 610px) {
+  #match-result { gap: 7px; padding: 0 12px 12px; }
+  .victory-ribbon { width: 42px; height: 42px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #match-result { animation: result-unfurl 520ms cubic-bezier(.21,.77,.27,1) both; }
@@ -56,24 +90,3 @@
   @keyframes standard-rise { from { opacity: 0; translate: 0 22px; } }
   @keyframes flag-wave { from { transform: scaleX(.87) skewY(-4deg); } to { transform: scaleX(1) skewY(2deg); } }
 }
-
-#game-screen[data-victor="draw"] { --cloth: #617582; --seam: #354957; }
-#game-screen[data-victor]::after { content: ''; position: absolute; inset: 0; z-index: 11;
-  pointer-events: none; background: #10243195; }
-#game-screen #match-result {
-  inset: 50% auto auto 50%; transform: translate(-50%, -50%);
-  display: grid; grid-template-columns: 1fr; justify-items: center; text-align: center;
-  width: min(32rem,calc(100% - 24px)); max-height: calc(100dvh - 28px); overflow-y: auto;
-  gap: 12px; padding: 0 clamp(16px,4vw,40px) 22px; border-top: 4px solid var(--cloth);
-  border-color: var(--seam); background: var(--court); box-shadow: 0 5px 0 var(--shadow), 0 15px 36px #10122990;
-}
-#game-screen #match-result[hidden] { display: none; }
-#match-result .victory-ribbon { width: 66px; height: 73px; min-height: 0; justify-self: center; margin: 0;
-  background: var(--cloth); border-inline: 4px solid var(--seam); }
-#match-result .result-actions { grid-column: 1; justify-content: center; }
-#match-result .result-copy { padding-block: 3px; }
-#match-result .result-stats { width: 100%; color: #d9e2e5; border-block: 1px solid #4d6270; }
-#match-result .result-stats summary { cursor: pointer; padding: 9px; font-size: .88rem; font-weight: 650; }
-#result-numbers { margin: 0 0 8px; }
-#result-numbers div { display: flex; justify-content: space-between; gap: 10px; padding: 4px; font-size: .85rem; }
-#result-numbers dd { margin: 0; font-variant-numeric: tabular-nums; color: var(--ink); }

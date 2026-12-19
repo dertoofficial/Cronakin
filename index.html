@@ -23,19 +23,16 @@
   <link rel="stylesheet" href="./src/ui/deck-format.css">
   <link rel="stylesheet" href="./src/ui/arena-v3.css">
   <link rel="stylesheet" href="./src/ui/royal-hand.css">
+  <link rel="stylesheet" href="./src/ui/room-hints.css">
+  <link rel="stylesheet" href="./src/ui/tutorial-layout.css">
 </head>
 <body>
-  <picture class="world-art" aria-hidden="true">
-    <source media="(max-width: 760px)" srcset="./assets/arena-coast-v1-compact.webp" width="720" height="405">
-    <img src="./assets/arena-coast-v1.webp" alt="" width="1440" height="810" decoding="async">
-  </picture>
   <main class="shell">
     <section id="start-screen" aria-labelledby="start-title">
       <div class="start-board">
         <div class="start-art">
           <div class="start-legend">
-            <span class="crest" aria-hidden="true"><i></i></span>
-            <h1 id="start-title">Cronakin</h1>
+            <h1 id="start-title"><img src="./assets/cronakin.svg" width="660" height="155" alt="Cronakin"></h1>
             <p>Разрушь стену. Удержи вражеский трон три хода.</p>
           </div>
         </div>
@@ -69,11 +66,14 @@
             <ol>
               <li><strong>Призови.</strong> Перетащи карту в зелёную зону или выбери карту и нажми на нужную клетку.</li>
               <li><strong>Действуй.</strong> Выбери бойца. Светлый контур показывает доступные шаги, красный — цели атаки.</li>
-              <li><strong>Передай ход.</strong> Каждый боец может один раз шагнуть или атаковать. Призыв и навыки доступны дополнительно.</li>
-              <li><strong>Возьми трон.</strong> Стену пробивают мечи, стрелы и копья. Удерживай трон три своих хода.</li>
+              <li><strong>Передай ход.</strong> С первого раунда доступен призыв. Со второго каждый боец может шагнуть или атаковать. Белый флажок означает доступный приказ, звезда — остался только навык.</li>
+              <li><strong>Возьми трон.</strong> Стену пробивают мечи, стрелы и копья. Удерживай трон одним бойцом три своих хода.</li>
             </ol>
-            <p><kbd>1</kbd>–<kbd>4</kbd> — карты, <kbd>F</kbd> — следующий боец, <kbd>Esc</kbd> — отмена выбора или меню паузы.</p>
-            <p>Разведи два пальца на карте или прокрути колёсико с <kbd>Ctrl</kbd>, чтобы приблизить. <kbd>Shift</kbd> + нажатие на бойца — осмотр, даже если он в прицеле.</p>
+            <p data-full-game><strong>На флангах</strong> встречаются скрытые болота. Сухопутный боец без навыка передвижения по воде там погибнет. Безопаснее идти через центр.</p>
+            <p data-full-game>С 21-го раунда стены теряют по 1 HP за раунд. После 40-го раунда побеждает лидер по удержанию трона. При равенстве сравнивается нанесённый стенам урон.</p>
+            <p class="touch-help">Разведи два пальца на карте, чтобы приблизить её. Перемещай карту одним пальцем.</p>
+            <p class="keyboard-help"><kbd>1</kbd>–<kbd>4</kbd> — карты, <kbd>F</kbd> — следующий боец, <kbd>Esc</kbd> — отмена выбора или меню паузы.</p>
+            <p class="keyboard-help">Прокрути колёсико с <kbd>Ctrl</kbd>, чтобы приблизить. <kbd>Shift</kbd> + нажатие на бойца — осмотр, даже если он в прицеле.</p>
             <button class="quiet-button" type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog">Настройки</button>
           </div>
         </details>
@@ -97,6 +97,7 @@
             <span id="turn-number"></span>
           </div>
           <div class="turn-state" id="turn-state"><i aria-hidden="true"></i><p id="action-status"></p></div>
+          <p id="siege-notice" hidden></p>
           <p id="room-status" hidden></p>
           <p id="weather" class="weather-label" hidden></p>
         </div>
@@ -126,7 +127,7 @@
           </div>
         </div>
         <footer class="arena-footer">
-          <p id="drag-hint" hidden>Зажми левую кнопку мыши и перетащи карту.</p>
+          <p id="drag-hint" hidden>Зажми левую кнопку мыши на поле, чтобы сдвинуть обзор.</p>
         </footer>
       </section>
 
@@ -152,10 +153,10 @@
       <section class="royal-hand" aria-label="Карты и мана">
         <div class="hand-tools">
           <button id="deck-menu" type="button" aria-label="Открыть колоду" title="Колода и справочник" aria-haspopup="dialog" aria-controls="deck-dialog">
-            <span class="deck-bubble" aria-hidden="true"><i></i></span>
+            <i class="ui-icon" data-icon="deck" aria-hidden="true"></i><span>Колода</span>
           </button>
           <button id="find-unit" type="button" aria-label="Следующий боец · F" hidden>
-            <span>Далее</span><span class="miniature" aria-hidden="true"></span>
+            <span>К бойцу</span><span class="miniature" aria-hidden="true"></span>
           </button>
           <div class="hand-miners"><span>Доход</span><span class="miniature" data-kind="miner" aria-hidden="true"></span><span id="hand-gain"></span></div>
         </div>
@@ -163,6 +164,11 @@
           <h2 id="deck-title" class="screen-reader">Призыв</h2>
           <div id="cards"></div>
         </div>
+        <ol class="lesson-route" aria-label="Этапы обучения">
+          <li><i class="ui-icon" data-icon="deck" aria-hidden="true"></i>Призыв</li>
+          <li><i class="ui-icon" data-icon="fortress" aria-hidden="true"></i>Стена</li>
+          <li><i class="lesson-throne" aria-hidden="true"></i><span>Трон</span></li>
+        </ol>
         <div class="mana-bar" role="group" aria-label="Запас маны">
           <div class="mana-current">
             <span class="reserve-seal" aria-hidden="true"></span>

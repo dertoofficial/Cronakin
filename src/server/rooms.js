@@ -124,6 +124,10 @@ function startingDeck(match, owner, body) {
 export async function handleRooms(request, response, path, options) {
   const { rooms, commit } = options.store;
   const method = request.method;
+  // Only a local client needs to distinguish a private launch from LAN hosting.
+  if (path === '/api/rooms/access' && method === 'GET') {
+    return reply(response, 200, { lan: Boolean(options.lan && localAddresses(options.port).length) });
+  }
   if (method === 'POST' && request.headers['sec-fetch-site'] === 'cross-site') {
     return reply(response, 403, { message: 'Открой страницу игры, чтобы выполнить действие.' });
   }

@@ -47,12 +47,19 @@
 #game-screen #skills button[aria-pressed="true"] { background: var(--royal); border-color: var(--primary-edge); }
 #game-screen .arena-footer { background: #222536eb; }
 
-/* One little field pennant indicates an available action. A grey fighter with
-   the pennant still has an ability after spending their ordinary action. */
+/* A flag means the unit can receive an order. A star marks an ability only. */
+#game-screen .piece:not(.on-wall, .wall-ascent, .wall-descent) {
+  background: radial-gradient(ellipse 36% 11% at 50% 84%, var(--fill) 0 72%, #17223680 80%, transparent 94%);
+}
 #game-screen .piece.ready:not(.selected)::before {
   inset: auto auto 12% 1%; width: 21%; height: 23%; min-width: 6px; min-height: 8px;
   border: 0; border-radius: 0; background: #f7f6ff; box-shadow: none;
   clip-path: polygon(0 0,100% 0,78% 30%,100% 58%,20% 58%,20% 100%,0 100%);
+}
+#game-screen .piece.ready.skill-only:not(.selected)::before {
+  background: #ffe385;
+  width: 26%; height: 26%; min-width: 9px; min-height: 9px;
+  clip-path: polygon(50% 0,64% 34%,100% 50%,64% 66%,50% 100%,36% 66%,0 50%,36% 34%);
 }
 #game-screen .piece.ready:not(.selected) .sprite:not([data-motion]) { filter: none; }
 #game-screen .piece.friendly.spent .sprite:not([data-motion]) { opacity: .72; filter: saturate(.35); }
@@ -74,6 +81,34 @@
 }
 :root[data-panel-contrast] #game-screen :is(.turn-panel,.command-box,.command-box[data-context="quiet"]) {
   background: #141622; border-color: #a4afd7;
+}
+#game-screen #status, #game-screen .command-head h2, #game-screen .turn-handoff {
+  font-family: var(--title-type); font-weight: 400;
+}
+#game-screen #siege-notice {
+  max-width: 27ch; margin: 6px 0 0; padding-top: 5px;
+  border-top: 1px solid var(--field-seam);
+  color: #ffdc90; font: 600 .8rem/1.28 system-ui, sans-serif;
+}
+#game-screen .touch-help { display: none; }
+@media (pointer: coarse) {
+  #game-screen .touch-help { display: block; }
+  #game-screen .keyboard-help { display: none; }
+}
+@media (min-width: 761px) {
+  #game-screen .turn-progress, #game-screen #action-status, #game-screen .faction p,
+  #game-screen #skills button { font-size: .8125rem; }
+  #game-screen #message, #game-screen .faction h3 { font-size: .875rem; }
+  #game-screen #end[data-ready="true"] .end-details[data-remaining]:not([data-remaining=""])::after { color: white; }
+  #game-screen .factions { max-width: 305px; }
+  #game-screen .fighter-stats dt, #game-screen .fighter-class, #game-screen #cancel { font-size: .8rem; }
+  #game-screen .fighter-stats dd { font-size: .9rem; }
+  #game-screen .fighter-stats { gap: 5px 10px; margin: 6px 0 9px; }
+  #game-screen .battle-controls { width: clamp(214px, 19.5vw, 292px); }
+  #game-screen #end .end-details[data-remaining]:not([data-remaining=""])::after {
+    content: attr(data-remaining); display: block; margin-top: 3px;
+    color: #c8d5fc; font: 500 .77rem/1.1 system-ui,sans-serif;
+  }
 }
 @media (max-width: 760px) {
   #game-screen .turn-panel { min-width: 0; padding: 4px 7px; }

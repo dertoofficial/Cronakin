@@ -11,6 +11,15 @@ test('the game server only serves files needed by the browser', async (t) => {
     assert.equal(response.status, 200, path);
     await response.arrayBuffer();
   }
+  for (const [path, mime] of [
+    ['/assets/cronakin.svg', 'image/svg+xml'],
+    ['/assets/russo-one-cyrillic-400-normal.woff2', 'font/woff2'],
+  ]) {
+    const response = await fetch(url + path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('content-type').split(';')[0], mime);
+    await response.arrayBuffer();
+  }
   for (const path of [
     '/desktop.mjs',
     '/package.json',

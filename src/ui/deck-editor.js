@@ -49,7 +49,7 @@ function cardParts(kind) {
   return [portrait, name, cost];
 }
 
-function setupFormatPicker(dialog, onChange) {
+function setupFormatPicker(dialog) {
   const preference = 'kingdom.deckFormat';
   let selected = 'classic';
   try { if (localStorage.getItem(preference) === 'experimental') selected = 'experimental'; }
@@ -66,7 +66,7 @@ function setupFormatPicker(dialog, onChange) {
   glyph.className = 'ui-icon';
   glyph.dataset.icon = 'deck';
   glyph.setAttribute('aria-hidden', 'true');
-  summary.append(glyph, 'Вид колоды');
+  summary.append(glyph, 'Раскладка');
   const formats = document.createElement('fieldset');
   const legend = document.createElement('legend');
   legend.textContent = 'Формат редактора';
@@ -82,7 +82,6 @@ function setupFormatPicker(dialog, onChange) {
     input.addEventListener('change', () => {
       dialog.dataset.deckFormat = id;
       try { localStorage.setItem(preference, id); } catch { /* Use the selected view for now. */ }
-      onChange();
       picker.open = false;
       summary.focus();
     });
@@ -128,11 +127,7 @@ export function initDeckEditor({ getContext, getDeck, save }) {
   let cardToPlace = null;
 
   slotHint.setAttribute('aria-live', 'polite');
-  setupFormatPicker(dialog, () => {
-    cardToPlace = null;
-    error = '';
-    render();
-  });
+  setupFormatPicker(dialog);
 
   function activeDeck(side) {
     if (!defaults) return getDeck(side);
@@ -222,7 +217,8 @@ export function initDeckEditor({ getContext, getDeck, save }) {
         placeCard(index, cardToPlace);
         return;
       }
-      editComposition().activeSlot = index;
+      const draft = draftFor(owner);
+      draft.activeSlot = draft.activeSlot === index ? null : index;
       error = '';
       render();
     });
@@ -251,10 +247,8 @@ export function initDeckEditor({ getContext, getDeck, save }) {
       const empty = Array.from({ length: maxDeckCards }, (_, i) => displayed[i]).findIndex(item => !item);
       const index = draft.activeSlot ?? empty;
       if (index === -1) {
-        if (dialog.dataset.deckFormat === 'experimental') {
-          cardToPlace = cardToPlace === kind ? null : kind;
-          error = '';
-        } else error = 'Выбери слот, чтобы поменять бойца.';
+        cardToPlace = cardToPlace === kind ? null : kind;
+        error = '';
         render();
         return;
       }
@@ -301,15 +295,14 @@ export function initDeckEditor({ getContext, getDeck, save }) {
         button.replaceChildren(...cardParts(kind));
       }
       button.disabled = !changing;
-      button.setAttribute('aria-pressed', isCustom && draft.activeSlot === index);
-      button.setAttribute('aria-label', 'Слот ' + (index + 1) + ': ' + (kind ? units[kind].name + ', ' + profiles[kind].rarity + ' редкость, ' + units[kind].cost + ' маны' : 'пусто'));
+      button.setAttribute('aria-pressed', changing && draft.activeSlot === index);
+      button.setAttribute('aria-label', 'Слот ' + (index + 1) + ': ' + (kind ? units[kind].name + ', ' + profiles[kind].rarity + ', ' + units[kind].cost + ' маны' : 'пусто'));
     });
     for (const [kind, { card, membership, name }] of collectionCards) {
       const included = filled.includes(kind);
       card.disabled = !changing;
       card.dataset.included = included;
-      if (dialog.dataset.deckFormat === 'experimental') card.setAttribute('aria-pressed', cardToPlace === kind);
-      else card.removeAttribute('aria-pressed');
+      card.setAttribute('aria-pressed', cardToPlace === kind);
       card.setAttribute('aria-label', name + ', ' + units[kind].cost + ' маны' + (included ? ', в колоде' : ''));
       membership.textContent = included ? 'В колоде' : 'В коллекции';
     }
@@ -317,11 +310,11 @@ export function initDeckEditor({ getContext, getDeck, save }) {
     slotActions.hidden = !editable;
     const index = draft.activeSlot;
     if (cardToPlace) slotHint.textContent = units[cardToPlace].name + ' · выбери место в колоде.';
-    else if (index === null) slotHint.textContent = dialog.dataset.deckFormat === 'experimental'
-      ? 'Выбери карту из коллекции, затем место в колоде.' : 'Выбери слот и карту из коллекции.';
+    else if (index === null) slotHint.textContent = filled.length === maxDeckCards
+      ? 'Начни замену с карты в колоде или в коллекции.' : 'Выбери карту из коллекции, чтобы заполнить свободное место.';
     else slotHint.textContent = 'Слот ' + (index + 1) + ' выбран. Нажми на карту.';
     remove.hidden = index === null;
-    remove.disabled = !changing || index === null || !draft.slots[index];
+    remove.disabled = !changing || index === null || !cards[index];
     const missingSiege = !filled.some(canBreachWall);
     confirm.disabled = !editable || pending || missingSiege || Boolean(cardToPlace);
     feedback.textContent = pending ? 'Сохраняем…' : error || reason ||
@@ -347,7 +340,7 @@ export function initDeckEditor({ getContext, getDeck, save }) {
     const draft = draftFor(owner);
     const index = draft.activeSlot;
     if (remove.disabled || index === null) return;
-    draft.slots[index] = null;
+    editComposition().slots[index] = null;
     error = '';
     render();
     slots[index].focus();

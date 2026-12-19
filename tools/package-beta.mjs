@@ -11,7 +11,7 @@ let out = join('dist', manifest.version);
 try {
   await access(join(out, appName + '-win32-x64'));
   // A portable game may have player screenshots alongside the executable.
-  out = await mkdtemp(join(out, 'beta3-build-'));
+  out = await mkdtemp(join(out, 'build-'));
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }

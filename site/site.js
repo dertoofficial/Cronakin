@@ -1,3 +1,20 @@
+// The direct Windows download remains in the versions section on all devices.
+const copyForPC = document.querySelector('.copy-for-pc');
+if (navigator.clipboard?.writeText) {
+  copyForPC.hidden = false;
+  let reset;
+  copyForPC.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(new URL('#versions', location.href).href);
+      copyForPC.textContent = 'Скопировано ✓';
+      clearTimeout(reset);
+      reset = setTimeout(() => { copyForPC.textContent = 'Скопировать ссылку для ПК'; }, 2400);
+    } catch {
+      location.hash = 'versions';
+    }
+  });
+}
+
 const cards = [...document.querySelectorAll('.roster button')];
 const profile = document.querySelector('.profile');
 function selectUnit(kind) {

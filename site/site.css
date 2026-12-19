@@ -12,13 +12,13 @@
 }
 @font-face {
   font-family: Russo;
-  src: url('./fonts/russo-one-cyrillic-400-normal.woff2') format('woff2');
+  src: url('./game/assets/russo-one-cyrillic-400-normal.woff2') format('woff2');
   font-display: swap;
   unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 @font-face {
   font-family: Russo;
-  src: url('./fonts/russo-one-latin-400-normal.woff2') format('woff2');
+  src: url('./game/assets/russo-one-latin-400-normal.woff2') format('woff2');
   font-display: swap;
   unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122;
 }
@@ -718,6 +718,20 @@ footer .wrap {
   }
   .steps {
     margin-bottom: 14px;
+  }
+}
+.intro .copy-for-pc, .intro .desktop-install[hidden] { display: none; }
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
+  .intro .desktop-install { display: none; }
+  .intro .download {
+    color: #331e18;
+    background: #ffca58;
+    --shade: #bf742a;
+    --shine: #ffe99b;
+  }
+  .intro .copy-for-pc:not([hidden]) {
+    display: inline-flex; background: #373455; color: #fff;
+    --shine: #5c587e; --shade: #26213b;
   }
 }
 @media (max-width: 700px) {

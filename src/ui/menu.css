@@ -10,9 +10,9 @@
 }
 
 :is(#start-screen, #room-dialog, #deck-dialog) {
-  --hall-metal: #263c50;
-  --hall-seam: #536a78;
-  --hall-floor: #192d3d;
+  --hall-metal: var(--court-raised);
+  --hall-seam: var(--rivets);
+  --hall-floor: var(--court-deep);
   --hall-text: #f3f1e9;
   --hall-muted: #c3cfd3;
   --hall-accent: var(--brass, #cba469);
@@ -26,7 +26,7 @@
   place-items: center;
   min-height: 100svh;
   padding: clamp(14px, 4vw, 64px);
-  background: #14172e85;
+  background: #121425;
 }
 .start-board {
   display: block;
@@ -50,24 +50,13 @@
               url("../../assets/keep-banner-v2.webp") 64% 48% / cover;
 }
 .start-legend { position: relative; max-width: min(100%, 37rem); }
-.start-legend .crest {
-  width: 34px; height: 39px; margin: 0 0 12px 3px;
-  background: #cdd8ff;
-}
-.start-legend .crest i { width: 28px; height: 33px; background: var(--royal); }
-.start-legend .crest i::after { background: var(--ink); }
-#start-title {
-  color: var(--ink);
-  font: 700 clamp(2.7rem, 5.7vw, 5.5rem)/.9 Georgia, "Times New Roman", serif;
-  letter-spacing: -.05em;
-  text-shadow: 0 3px #162630, 0 4px 14px #0e1a24ab;
-}
+.start-legend { width: min(48%, 490px); }
+#start-title { line-height: 0; margin: 0; }
+#start-title img { display: block; width: 100%; height: auto; }
 .start-legend p {
-  margin: 16px 0 0;
-  max-width: 29ch;
-  color: #e6e7df;
-  line-height: 1.45;
-  text-shadow: 0 1px 3px #071822;
+  margin: 14px 0 0 5px; max-width: 32ch;
+  font: 600 clamp(15px, 1.35vw, 20px)/1.45 system-ui, sans-serif;
+  color: #fff9e9; text-shadow: 0 2px 4px #080c1b;
 }
 .start-content {
   padding: clamp(16px, 2.3vw, 30px) clamp(20px, 4vw, 55px) 8px;
@@ -84,7 +73,13 @@
   box-shadow: inset 0 2px #ffffff1a, 0 3px #122634;
   text-align: start;
 }
-.start-actions #start-play { border-color: var(--primary-edge); background: var(--royal); }
+.start-actions #start-play {
+  color: #34200f; background: #ffca58; border-color: #251926;
+  box-shadow: inset 0 2px #ffe9a0, inset 0 -4px #bf742a, 0 2px #101123;
+}
+.start-actions #start-play::after { border-color: currentColor; }
+.start-actions .menu-mode { font-family: var(--title-type); font-weight: 400; }
+[data-static-demo] .start-library small { grid-column: 1 / -1; }
 [data-demo-only], [data-static-demo] :is([data-full-game], [data-open-settings], [data-open-scale], [data-screenshot]) {
   display: none !important;
 }
@@ -263,6 +258,7 @@ select:focus-visible { outline: 3px solid #ffca6e; outline-offset: 2px; }
 }
 @media (max-width: 520px) {
   #start-screen { padding: 12px; }
+  .start-legend { width: min(100%, 345px); }
   .start-art { min-height: 266px; padding: 20px; background-image: linear-gradient(80deg,#102330eb, #15293952 67%, transparent), linear-gradient(0deg,#14232f8c,transparent 60%),url("../../assets/keep-banner-v2-compact.webp"); }
   .start-content { padding: 13px 12px 5px; }
   .start-actions { grid-template-columns: 1fr; gap: 8px; }
@@ -290,8 +286,7 @@ select:focus-visible { outline: 3px solid #ffca6e; outline-offset: 2px; }
 @media (max-height: 520px) and (min-width: 521px) {
   #start-screen { padding-block: 8px; }
   .start-art { min-height: 174px; padding-block: 12px; }
-  .start-legend .crest { display: none; }
-  #start-title { font-size: 3rem; }
+  .start-legend { width: min(80%, 300px); }
   .start-content { padding-block: 10px 3px; }
   .start-actions .menu-mode { min-height: 45px; }
   .start-library { margin-top: 3px; }

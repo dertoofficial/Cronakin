@@ -36,6 +36,38 @@ function saveTicket(room) {
   catch { /* The current tab can still play without storage. */ }
 }
 
+function localPlayPanel() {
+  const panel = document.createElement('section');
+  panel.id = 'room-local';
+  panel.hidden = true;
+  const title = document.createElement('h3');
+  title.textContent = 'Сейчас доступна игра на одном экране';
+  const message = document.createElement('p');
+  message.textContent = 'Для сетевого матча откройте один и тот же сервер Cronakin. Код комнаты действует только на нём.';
+  const help = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'Как подключить друга';
+  const lan = document.createElement('p');
+  lan.textContent = 'В одной сети Wi-Fi запусти Cronakin с параметром --lan. Создай комнату и отправь другу ссылку. Он сможет открыть её в браузере.';
+  const online = document.createElement('p');
+  online.textContent = 'Через интернет откройте в браузерах общий сервер игры. Один игрок создаёт комнату, второй переходит по ссылке или вводит код на том же сервере.';
+  help.append(summary, lan, online);
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.className = 'primary-button';
+  const icon = document.createElement('i');
+  icon.className = 'ui-icon';
+  icon.dataset.icon = 'fortress';
+  icon.setAttribute('aria-hidden', 'true');
+  play.append(icon, 'Играть на одном экране');
+  play.addEventListener('click', () => {
+    panel.closest('dialog').close();
+    if (!document.querySelector('#start-screen').hidden) document.querySelector('#start-play').click();
+  });
+  panel.append(title, message, help, play);
+  return panel;
+}
+
 export function initRooms(onUpdate, { onPlay } = {}) {
   const dialog = document.querySelector('#room-dialog');
   const menu = document.querySelector('#online-menu');
@@ -54,6 +86,13 @@ export function initRooms(onUpdate, { onPlay } = {}) {
   const create = document.querySelector('#room-create');
   const copy = document.querySelector('#room-copy');
   const joinForm = document.querySelector('#room-join-form');
+  const board = document.querySelector('#room-board');
+  const codeValue = document.querySelector('#share-code');
+  const explanation = lobby.querySelector('p');
+  const localPanel = localPlayPanel();
+  lobby.before(localPanel);
+  const loopback = /^(?:localhost\.?|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\])$/.test(location.hostname);
+  let access = loopback ? 'unknown' : 'shared';
   let invitation = (new URL(location.href).searchParams.get('room') ?? '').toUpperCase();
   if (!validCode.test(invitation)) invitation = '';
   let room = null;
@@ -66,8 +105,19 @@ export function initRooms(onUpdate, { onPlay } = {}) {
     notice.classList.toggle('error', error);
   }
 
+  function invitationOrigin() {
+    if (!loopback) return location.origin;
+    if (access === 'local' || access === 'checking') return null;
+    return room.addresses?.[0];
+  }
+
   function show() {
-    lobby.hidden = Boolean(room || invitation);
+    const choosing = !room && !invitation;
+    localPanel.hidden = !choosing || access !== 'local';
+    lobby.hidden = !choosing || access === 'local' || access === 'checking';
+    explanation.textContent = access === 'lan'
+      ? 'Подключитесь к одной сети Wi-Fi. Друг сможет открыть ссылку в браузере или ввести код на этом же сервере.'
+      : 'Откройте один и тот же сервер Cronakin. Код комнаты действует только на нём.';
     invite.hidden = Boolean(room || !invitation);
     active.hidden = !room;
     const label = room ? 'Моя комната' : 'Играть с другом';
@@ -75,28 +125,26 @@ export function initRooms(onUpdate, { onPlay } = {}) {
     startOnline.querySelector('span').textContent = label;
     if (invitation) document.querySelector('#room-invite-code').textContent = invitation;
     if (!room) return;
-    activeCode.textContent = room.code;
-    document.querySelector('#share-code').value = room.code;
+    const address = invitationOrigin();
+    const localOnly = !address;
+    activeCode.hidden = localOnly;
+    activeCode.textContent = localOnly ? '' : room.code;
+    board.hidden = localOnly && !room.ready;
     phase.textContent = room.expired ? 'Закрыта' : !room.connected ? 'Подключение…'
-      : room.ready ? 'Оба места заняты' : 'Ждём друга';
+      : room.ready ? 'Оба места заняты' : localOnly ? 'Только на этом устройстве' : 'Ждём друга';
     connection.textContent = room.expired ? 'Выйди из этой комнаты и создай новую.'
       : !room.connected ? 'Восстанавливаем связь с комнатой.'
       : room.ready ? 'Ты играешь за ' + factions[room.player] + '. Можно перейти к полю боя.'
+      : localOnly ? 'Выйди из комнаты, чтобы играть на одном экране. Для сетевого матча откройте общий сервер Cronakin.'
       : 'Скопируй приглашение и отправь его другу.';
-    share.hidden = room.player !== 0 || room.expired;
-    if (!share.hidden) {
-      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-      const address = loopback ? room.addresses?.[0] ?? location.origin : location.origin;
-      link.value = new URL('/?room=' + room.code, address).href;
-      if (loopback && !room.addresses?.length && !room.ready) {
-        connection.textContent = 'Эта ссылка открывается на этом устройстве. Для друга открой игру по общему адресу.';
-      }
-    }
+    share.hidden = room.player !== 0 || room.expired || localOnly;
+    link.value = share.hidden ? '' : new URL('/?room=' + room.code, address).href;
+    codeValue.value = share.hidden ? '' : room.code;
   }
 
   function publish() {
     show();
-    onUpdate(room ? { ...room, token: undefined } : null);
+    onUpdate(room ? { ...room, token: undefined, localOnly: !invitationOrigin() } : null);
   }
 
   function setUrl(code) {
@@ -191,15 +239,33 @@ export function initRooms(onUpdate, { onPlay } = {}) {
     }
   }
 
-  function open() {
+  async function checkAccess() {
+    if (!loopback || access === 'checking') return;
+    access = 'checking';
+    say('Проверяем доступ к сетевой игре…');
     show();
+    try {
+      const data = await request('/api/rooms/access');
+      // Older servers return the LAN addresses only after creating a room.
+      access = data.ok && typeof data.lan === 'boolean' ? (data.lan ? 'lan' : 'local') : 'unknown';
+    } catch {
+      access = 'unknown';
+    }
+    say();
+    if (room) publish();
+    else show();
+  }
+
+  function open() {
+    if (!room && !invitation && loopback) void checkAccess();
+    else show();
     if (!dialog.open) dialog.showModal();
   }
 
   menu.addEventListener('click', open);
   startOnline.addEventListener('click', open);
   document.querySelector('#room-close').addEventListener('click', () => dialog.close());
-  document.querySelector('#room-board').addEventListener('click', () => {
+  board.addEventListener('click', () => {
     dialog.close();
     onPlay?.();
   });
@@ -229,7 +295,7 @@ export function initRooms(onUpdate, { onPlay } = {}) {
     say(message);
   }
   copy.addEventListener('click', () => copyValue(link.value, 'Ссылка скопирована.'));
-  document.querySelector('#room-copy-code').addEventListener('click', () => copyValue(room.code, 'Код комнаты скопирован.'));
+  document.querySelector('#room-copy-code').addEventListener('click', () => copyValue(codeValue.value, 'Код комнаты скопирован.'));
   const exit = document.querySelector('#room-exit');
   exit.addEventListener('click', async () => {
     const session = room;
@@ -262,7 +328,10 @@ export function initRooms(onUpdate, { onPlay } = {}) {
   try { recent = localStorage.getItem(recentKey) ?? ''; } catch { /* Storage may be unavailable. */ }
   const resumeCode = invitation || recent;
   const ticket = validCode.test(resumeCode) && loadTicket(resumeCode);
-  if (ticket?.token) enter({ code: resumeCode, ...ticket });
+  if (ticket?.token) {
+    enter({ code: resumeCode, ...ticket });
+    if (ticket.player === 0 && ticket.addresses?.length) void checkAccess();
+  }
   else if (invitation) open();
   window.addEventListener('online', () => { if (room && !room.connected) later(room, 0); });
 

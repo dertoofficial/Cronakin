@@ -36,6 +36,21 @@ const skillList = element('ul');
 skillList.className = 'guide-abilities';
 const notesHeading = element('h4', 'Особенности');
 notes.before(attackHeading, attackDescription, skillHeading, skillList, notesHeading);
+const details = element('details');
+const extraStats = element('dl');
+details.className = 'guide-details';
+extraStats.className = 'guide-stats';
+details.append(element('summary', 'Подробности'), extraStats);
+notes.after(details);
+const mainStats = new Set(['Призыв', 'Здоровье', 'Урон', 'Дистанция', 'Перемещение', 'Доход', 'Срок службы']);
+
+function statRow([label, value]) {
+  const row = element('div');
+  const heading = element('dt');
+  heading.append(createStatIcon(statKeyFor(label, value)), element('span', label));
+  row.append(heading, element('dd', value));
+  return row;
+}
 
 function abilityEntry(id) {
   const { name, hint, cooldown } = abilities[id];
@@ -68,21 +83,24 @@ function showEntry(kind, animate = true) {
   article.dataset.rarity = profile.rarity ?? '';
   for (const [id, button] of indexButtons) button.setAttribute('aria-pressed', String(kind === id));
   art.replaceChildren(portrait(kind));
-  guide.querySelector('#guide-category').textContent = profile.category;
+  guide.querySelector('#guide-category').textContent = profile.group
+    ? profile.category + ' · ' + profile.group : profile.category;
   title.textContent = profile.name;
   rarity.hidden = !profile.rarity;
-  rarity.textContent = profile.rarity ? profile.rarity + ' редкость' : '';
+  rarity.textContent = profile.rarity ?? '';
   guide.querySelector('#guide-planned').hidden = !profile.planned;
-  const characteristics = [...profile.stats];
-  if (profile.group) characteristics.push(['Класс', profile.group]);
-  characteristics.push(...profile.traits.map(trait => [traitLabels[trait], trait]));
-  stats.replaceChildren(...characteristics.map(([label, value]) => {
-    const row = element('div');
-    const heading = element('dt');
-    heading.append(createStatIcon(statKeyFor(label, value)), element('span', label));
-    row.append(heading, element('dd', value));
-    return row;
-  }));
+  const primary = [];
+  const secondary = [];
+  for (const stat of profile.stats) {
+    const important = profile.category !== 'Карта' || mainStats.has(stat[0]);
+    (important ? primary : secondary).push(stat);
+  }
+  if (profile.group) secondary.push(['Класс', profile.group]);
+  secondary.push(...profile.traits.map(trait => [traitLabels[trait], trait]));
+  stats.replaceChildren(...primary.map(statRow));
+  extraStats.replaceChildren(...secondary.map(statRow));
+  details.open = false;
+  details.hidden = !secondary.length;
   attackHeading.hidden = attackDescription.hidden = !profile.attack;
   attackDescription.textContent = profile.attack ?? '';
   skillList.replaceChildren(...(profile.skills ?? []).map(abilityEntry));
