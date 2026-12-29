@@ -1,0 +1,431 @@
+// Deterministic bot matchups. Use the game's command validator, no direct damage or resource edits.
+// node tools/balance-arena.mjs results.json 6 economy 6  (or base / finals / paired).
+import { capacity, miningPaused, estate, expansionClear } from '../src/game/infrastructure.js';
+import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
+import { writeFileSync } from 'node:fs';
+import {
+  applyCommand,
+  createMatch,
+  listBoardTargets,
+  roundNumber,
+  contestedSummon,
+} from '../src/game/match.js';
+import { recruitmentCost } from '../src/game/siege.js';
+import { technologies } from '../src/game/research.js';
+import { distance as d, thrones, canSummonAt, wallBlocksShot } from '../src/map/board.js';
+import { units } from '../src/data/units.js';
+
+const plans = {
+  rush: ['sword'],
+  volley: ['bow', 'sword'],
+  horde: ['sword'],
+  tower: ['bow', 'sword'],
+  bunker: ['potion', 'sword', 'bow'],
+  alchemy: ['potion', 'sword'],
+  guard: ['guard', 'sword'],
+  spear: ['spear', 'sword'],
+  chip: ['bow', 'sword', 'potion'],
+  storm: ['bow', 'sword'],
+};
+const tech = {
+  tower: ['defense', 'borderArchers', 'attack', 'counterattack'],
+  bunker: ['defense', 'attack', 'counterattack', 'magic', 'magicReserve'],
+  alchemy: ['magic', 'magicReserve', 'recovery', 'attack'],
+  storm: ['attack', 'onslaught', 'unstoppable', 'counterattack'],
+  chip: ['defense', 'attack', 'counterattack'],
+};
+const duel = process.argv[4] === 'duel';
+const paired = duel || process.argv[4] === 'paired';
+const economy = paired || process.argv[4] === 'economy';
+const defenders = ['keep', 'foundry', 'garrison', 'poor', 'sortie'];
+const attackers = [
+  'classic',
+  'siege',
+  'vanguard',
+  'flank',
+  'line',
+  'archers',
+  'infantry',
+  'alchemy',
+  'shield',
+  'nomine',
+  'march',
+  'mineless',
+  'skirmish',
+  'four',
+];
+const noMiner = ['nomine', 'march', 'mineless', 'skirmish', 'four'];
+if (economy) {
+  Object.assign(plans, {
+    sortie: ['sword', 'bow', 'potion'],
+    keep: ['sword', 'bow', 'potion'],
+    foundry: ['sword', 'bow', 'potion'],
+    poor: ['sword', 'bow', 'potion'],
+    garrison: ['guard', 'sword', 'bow'],
+    classic: ['sword', 'bow', 'potion'],
+    siege: ['sword', 'bow', 'spear'],
+    vanguard: ['sword', 'guard', 'spear'],
+    flank: ['sword', 'bow', 'spear'],
+    line: ['guard', 'bow', 'sword'],
+    archers: ['bow', 'guard', 'spear'],
+    infantry: ['sword'],
+    shield: ['guard'],
+    nomine: ['sword', 'bow', 'guard', 'spear'],
+    march: ['sword', 'sword', 'bow'],
+    mineless: ['potion', 'sword', 'guard', 'spear'],
+    skirmish: ['sword'],
+    four: ['sword', 'bow', 'potion', 'guard'],
+  });
+  for (const k of defenders)
+    tech[k] = ['defense', 'attack', 'counterattack', 'onslaught', 'shield2', 'magic', 'magicReserve'];
+  for (const k of attackers) if (!tech[k]) tech[k] = tech.storm;
+}
+// Matched rotations. The two sides in each comparison have identical combat
+// cards, attack research priorities and lane. Only access to mining differs.
+if (paired) {
+  defenders.splice(0, defenders.length, 'sortie', 'foundry');
+  attackers.length = 0;
+  for (const key of ['classic', 'siege', 'line', 'vanguard', 'infantry', 'archers']) {
+    const alt = key + '-free';
+    attackers.push(key, alt);
+    noMiner.push(alt);
+    plans[alt] = plans[key];
+    tech[alt] = tech[key];
+  }
+}
+const spawns = thrones.map((home, p) =>
+  Array.from({ length: 80 }, (_, i) => ({ x: i % 20, y: Math.floor(i / 20) + 16 * p })).filter(
+    (c) => canSummonAt(c, p, 'sword') && c.x > 2,
+  ),
+);
+function game(seed, first, a, b) {
+  let s = createMatch(seed);
+  s.turn = first;
+  const styles = [a, b],
+    buys = [0, 0],
+    stats = {
+      seed,
+      first,
+      a,
+      b,
+      attempts: 0,
+      breaks: 0,
+      peak: 0,
+      miners: [0, 0],
+      breach: [0, 0],
+      entry: [0, 0],
+      hold: [0, 0],
+      firstFight: 0,
+    };
+
+  const at = (id) => s.units.find((u) => u.id === id);
+  function act(command, player = s.turn) {
+    const result = applyCommand(s, command, player);
+    if (!result.ok) throw Error(JSON.stringify([result.message, command, stats]));
+    const before = s;
+    s = result.state;
+    const turn = roundNumber(before);
+    if (command.type === 'attack' || command.skill === 'splash' || command.skill === 'shieldThrow')
+      stats.firstFight ||= turn;
+    if (command.type === 'summon' && command.kind === 'miner')
+      stats.miners[player] = Math.max(
+        stats.miners[player],
+        s.units.filter((u) => u.owner === player && u.kind === 'miner').length,
+      );
+    if (command.type === 'move' || command.skill === 'vault') {
+      const moved = at(command.id);
+      if (moved && (player ? moved.y < 4 : moved.y > 15)) stats.entry[player] ||= turn;
+    }
+    for (const side of [0, 1]) {
+      if (!s.walls[1 - side]) stats.breach[side] ||= turn;
+      if (s.holds[side]) stats.hold[side] ||= turn;
+    }
+    if (s.pendingCounterattack)
+      act(
+        { type: 'counterattack', seq: s.pendingCounterattack.seq, strike: true },
+        s.pendingCounterattack.owner,
+      );
+  }
+  for (let p = 0; p < 2; p++)
+    act(
+      {
+        type: 'deck',
+        deckId: 'custom',
+        cards: [
+          ...new Set([
+            ...plans[styles[p]],
+            ...(noMiner.includes(styles[p]) ? [] : ['miner']),
+            ...(styles[p] === 'flasks' ? ['bow'] : []),
+          ]),
+        ],
+      },
+      p,
+    );
+  while (s.winner === null) {
+    const p = s.turn,
+      style = styles[p],
+      home = thrones[p],
+      goal = thrones[1 - p],
+      round = roundNumber(s);
+    const enemies = () => s.units.filter((u) => u.owner !== p);
+    const allies = () => s.units.filter((u) => u.owner === p);
+    const close = enemies()
+      .filter((u) => d(u, home) <= 4)
+      .sort((u, v) => d(u, home) - d(v, home))[0];
+    const defend =
+      (defenders.includes(style) && (style !== 'sortie' || round < 15)) ||
+      ['tower', 'bunker'].includes(style) ||
+      (style === 'chip' && s.wallDamage[p] > s.wallDamage[1 - p]);
+    const spawn = (kind) => {
+      const free = (c) => !s.units.some((u) => !d(c, u));
+      const quality = (c) =>
+        -d(c, goal) * 4 -
+        Math.abs(c.x - (['raid', 'flank'].includes(style) ? 3 : 9)) *
+          (['raid', 'flank'].includes(style) ? 6 : 1) +
+        (close ? 100 - 15 * d(c, close) : 0);
+      const cell =
+        kind === 'miner'
+          ? [0, 1, 2, 3, 4, 5]
+              .slice(0, capacity(s, p))
+              .map((i) => ({ x: i % 3, y: i < 3 ? (p ? 16 : 3) : p ? 18 : 1 }))
+              .find(free)
+          : spawns[p]
+              .filter((c) => free(c) && !contestedSummon(s, p, c))
+              .sort((l, r) => quality(r) - quality(l))[0];
+      if (!cell) return false;
+      act({ type: 'summon', kind, cell });
+      return true;
+    };
+    const researched = (t) => s.research[p].includes(t);
+    const money = () => s.mana[p];
+    const expand = ['foundry', 'garrison', 'sortie'].includes(style);
+    if (economy && !noMiner.includes(style) && round <= 36) {
+      const side = () => estate(s, p);
+      const buy = (direction) => act({ type: 'research', direction });
+      while (
+        !miningPaused(s, p) &&
+        money() >= 2 &&
+        allies().filter((u) => u.kind === 'miner').length < capacity(s, p) &&
+        spawn('miner')
+      ) {}
+      if (style !== 'poor' && !researched('economy') && money() >= 5) buy('economy');
+      if (expand && researched('economy') && !researched('mineExpansion') && money() >= 3) buy('mineExpansion');
+      if (
+        expand &&
+        researched('mineExpansion') &&
+        !side().expanded &&
+        !side().site &&
+        money() >= (side().disrupted ? 5 : 4) &&
+        expansionClear(s, p)
+      )
+        act({ type: 'estate', order: 'expand' });
+      if (expand && side().expanded && !researched('teamSpirit') && money() >= 5) buy('teamSpirit');
+      const project = tech[style].find((t) => !researched(t));
+      if (
+        project &&
+        (!expand || side().expanded) &&
+        money() >= (technologies[project]?.cost ?? 5) + (close ? 3 : 0)
+      )
+        buy(project);
+    } else if (!economy && !['rush', 'volley'].includes(style) && round <= 36) {
+      let count = allies().filter((u) => u.kind === 'miner').length;
+      while (count < 3 && money() >= 2 && spawn('miner')) count++;
+      const project = !researched('economy') ? 'economy' : tech[style]?.find((t) => !researched(t));
+      if (project && money() >= (technologies[project]?.cost ?? 5) && (!close || money() >= 9))
+        act({ type: 'research', direction: project });
+    }
+    if (paired && noMiner.includes(style) && round <= 36) {
+      const project = tech[style].find((t) => !researched(t));
+      if (project && money() >= (technologies[project]?.cost ?? 5) + (close ? 3 : 0))
+        act({ type: 'research', direction: project });
+    }
+    const rotation = plans[style];
+    while (
+      money() >= 2 &&
+      allies().length < (economy ? 30 : 19) &&
+      !(expand && !estate(s, p).site && !estate(s, p).expanded && !close)
+    ) {
+      let kind = rotation[buys[p] % rotation.length];
+      if (money() < recruitmentCost(s, kind)) {
+        if (!close || !rotation.includes('sword')) break;
+        kind = 'sword';
+      }
+      if (money() < recruitmentCost(s, kind) || !spawn(kind)) break;
+      buys[p]++;
+    }
+    stats.peak = Math.max(stats.peak, s.units.length);
+    const army = allies()
+      .filter((u) => u.kind !== 'miner')
+      .sort((l, r) => d(l, goal) - d(r, goal));
+    for (const { id } of army) {
+      if (s.winner !== null) break;
+      if (round === 1) break;
+      let u = at(id);
+      if (!u) continue;
+      const skill = (skill, cell) => act({ type: 'ability', skill, id, cell });
+      const ready = (k) => !at(id).cooldowns[k];
+      const nearby = enemies().filter((e) => d(e, u) <= 4 && !wallBlocksShot(s, u, e));
+      if (u.kind === 'sword' && ready('guard') && nearby.length) skill('guard');
+      if (u.kind === 'bow' && ready('aim') && nearby.length) skill('aim');
+      if (u.kind === 'potion') {
+        if (ready('self') && u.hp < 4) skill('self');
+        if (ready('heal') && allies().some((e) => d(e, u) === 1 && e.hp < units[e.kind].hp)) skill('heal');
+        if (u.summonedOnTurn !== s.turnNumber && (!s.splashCaster || s.splashCaster === id))
+          for (let i = 0; i < 2 && at(id) && ready('splash'); i++) {
+            let best = 0,
+              cell;
+            const victims = nearby.filter((e) => at(e.id));
+            for (const e of victims) {
+              const c = {
+                x: u.x + Math.max(-3, Math.min(3, e.x - u.x)),
+                y: u.y + Math.max(-3, Math.min(3, e.y - u.y)),
+              };
+              if (wallBlocksShot(s, u, c)) continue;
+              const score = victims.reduce((z, v) => z + (d(v, c) <= 1 ? 4 + Number(!d(v, c)) : 0), 0);
+              if (score > best) {
+                best = score;
+                cell = c;
+              }
+            }
+            if (!cell) break;
+            skill('splash', cell);
+          }
+      }
+      if (!at(id)) continue;
+      if (u.kind === 'guard' && ready('shieldThrow') && nearby.length) {
+        const cast = [...listBoardTargets(s, { unitId: id, skill: 'shieldThrow' }).values()].sort(
+          (l, r) => l.remaining - r.remaining,
+        )[0];
+        if (cast) {
+          act(cast.command);
+          continue;
+        }
+      }
+      if (style === 'tower' && u.kind === 'bow' && !u.onWall && researched('borderArchers')) {
+        const post = listBoardTargets(s, { unitId: id, climb: true }).values().next().value;
+        if (post) {
+          act(post.command);
+          continue;
+        }
+      }
+
+      for (let repeat = 0; repeat < 3; repeat++) {
+        u = at(id);
+        if (!u || (u.spent && !u.onslaughtTargetId)) break;
+        const protect = defend || (close && d(u, home) <= 5);
+        const dest = protect
+          ? (close ?? { x: 9 + (id % 5) - 2, y: p ? 16 : 3 })
+          : ['raid', 'flank'].includes(style) && s.walls[1 - p]
+            ? { x: 2, y: goal.y }
+            : goal;
+        const priority = (c) => -10 * d(c, dest) - Math.abs(c.x - dest.x);
+        let best = 0,
+          cmd;
+        for (const z of listBoardTargets(s, { unitId: id }).values()) {
+          const c = z.command.cell;
+          let score = 0;
+          if (z.marker === 'attack') {
+            score =
+              z.wall != null
+                ? style === 'chip'
+                  ? 600
+                  : 220
+                : 250 + (!z.remaining ? 120 : 0) + z.damage + (!d(c, home) ? 500 : 0);
+          } else if (d(u, goal) && !u.onWall) {
+            score = !d(c, goal) ? 900 : priority(c) - priority(u);
+            if (defend && d(c, home) > 4) score = -1;
+          }
+          if (score > best) {
+            best = score;
+            cmd = z.command;
+          }
+        }
+        if (!cmd) break;
+        act(cmd);
+      }
+    }
+    stats.breaks += Number(s.holds[1 - p] === 0 && stats.previousHold > 0);
+    if (s.winner === null) act({ type: 'end' });
+    stats.previousHold = s.holds[p];
+    if (s.holds[p] === 1) stats.attempts++;
+
+    if (s.turnNumber > 84) throw Error('turn overflow');
+  }
+  delete stats.previousHold;
+  return {
+    ...stats,
+    round: roundNumber(s),
+    winner: s.winner,
+    reason: s.resultReason,
+    holds: s.holds,
+    territory: s.territory,
+    damage: s.wallDamage,
+  };
+}
+
+const finals = process.argv[4] === 'finals';
+if (finals) {
+  Object.assign(plans, {
+    flasks: ['potion'],
+    heavy: ['potion', 'potion', 'guard'],
+    flood: ['potion', 'potion', 'sword'],
+    raid: ['potion', 'sword'],
+  });
+  for (const key of ['flasks', 'heavy', 'flood', 'raid']) tech[key] = tech.alchemy;
+  const shortlist = ['flasks', 'heavy', 'flood', 'alchemy', 'chip', 'storm', 'bunker', 'raid'];
+  for (const k of Object.keys(plans)) if (!shortlist.includes(k)) delete plans[k];
+}
+if (isMainThread) {
+  const [file, n, filter = 'base', count = '7'] = process.argv.slice(2);
+  if (
+    !file ||
+    !['base', 'finals', 'paired', 'economy', 'duel'].includes(filter) ||
+    ![n, count].every((v) => Number.isSafeInteger(+v) && +v > 0) ||
+    +count > 32
+  ) {
+    throw Error(
+      'Usage: node tools/balance-arena.mjs file.json mapCount base|finals|economy|paired|duel [workers 1..32]',
+    );
+  }
+  const names = Object.keys(plans).filter((k) => units[plans[k][0]]);
+  const jobs = [];
+  for (const [i, a] of names.entries())
+    for (const b of names.slice(i)) {
+      if (
+        (duel && b !== a + '-free') ||
+        (!duel && economy &&
+        !((attackers.includes(a) && defenders.includes(b)) || (attackers.includes(b) && defenders.includes(a))))
+      )
+        continue;
+      for (let j = 1; j <= Number(n); j++)
+        for (const first of [0, 1]) {
+          const seed = finals ? 7919 * j + 187233 : 1703 * j;
+          jobs.push([seed, first, a, b]);
+          if (a !== b) jobs.push([seed, first, b, a]);
+        }
+    }
+  let index = 0;
+  const rows = [];
+  for (let i = 0; i < Number(count); i++) {
+    const w = new Worker(new URL(import.meta.url), { workerData: true, argv: process.argv.slice(2) });
+    const send = () => {
+      if (index >= jobs.length) w.postMessage(null);
+      else w.postMessage(jobs.slice(index, (index += 4)));
+    };
+    w.on('message', (batch) => {
+      rows.push(...batch);
+      if (rows.length % 1000 === 0) console.log(rows.length, jobs.length);
+      if (rows.length === jobs.length) {
+        rows.sort(
+          (a, b) => a.seed - b.seed || a.first - b.first || a.a.localeCompare(b.a) || a.b.localeCompare(b.b),
+        );
+        writeFileSync(file, JSON.stringify(rows));
+      }
+      send();
+    });
+    send();
+  }
+} else
+  parentPort.on('message', (batch) =>
+    batch ? parentPort.postMessage(batch.map((args) => game(...args))) : parentPort.close(),
+  );

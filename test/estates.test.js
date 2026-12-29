@@ -218,7 +218,7 @@ test('bank placement and enemy approach use the outer boundary, not the old towe
   assert.equal(canRelease(s,0,houses(s,0)[0]),true);
 });
 
-test('tempo rewards the first wall strike per turn, with no extra attrition on an idle turn', t => {
+test('tempo rewards the first wall strike per turn, independently of wall erosion', t => {
   const prep = r => {
     const s = match(r);
     s.units = [8,9].map(x => ({id:s.nextId++,owner:0,kind:'sword',x,y:14,worked:0,hp:5,spent:false,cooldowns:{},summonedOnTurn:1}));
@@ -227,21 +227,21 @@ test('tempo rewards the first wall strike per turn, with no extra attrition on a
   const strike = id => ({type:'attack',id,cell:{x:9,y:15}});
   assert.equal(play(prep(assaultRound - 1),strike(1)).walls[1],7);
   const s = prep(assaultRound);
-  assert.equal(round(s).walls[1],10);
+  assert.equal(round(s).walls[1],9);
   assert.equal(listBoardTargets(s,{unitId:1}).get(cellKey(strike(1).cell)).damage,4);
   const first = play(s,strike(1));
   assert.equal(first.walls[1],6);
   assertRestores(t,first);
   assert.equal(play(first,strike(2)).walls[1],3);
-  assert.equal(play(round(first),strike(1)).walls[1],2);
+  assert.equal(play(round(first),strike(1)).walls[1],1);
 });
 
-test('only invaders beyond a breached wall restrict nearby reinforcements in a long siege', () => {
+test('only invaders beyond a breached wall restrict nearby reinforcements, even before round 21', () => {
   let s = match(siegeStartRound - 1);
   s.walls[0] = 0;
   s.units.push({id:s.nextId++,kind:'bow',x:4,y:2,hp:4,owner:1,worked:0,spent:false,cooldowns:{},summonedOnTurn:1});
   const cmd = {type:'summon',kind:'sword',cell:{x:3,y:3}};
-  assert.ok(applyCommand(s,cmd).ok);
+  assert.equal(applyCommand(s,cmd).ok, false);
   s = round(s);
   assert.equal(applyCommand(s,cmd).ok, false);
   assert.ok(!listBoardTargets(s,{summonKind:'sword'}).has(cellKey(cmd.cell)));

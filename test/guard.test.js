@@ -29,12 +29,12 @@ const attack = (actor, { x, y }) => ({ type: 'attack', id: actor.id, cell: { x, 
 const toss = (actor, cell) => ({ ...attack(actor, cell), type: 'ability', skill: 'shieldThrow' });
 const broken = { woodenShield: undefined, shield: 0 };
 
-test('a guard costs five, is equipped in the field and in barracks, and cannot throw on recruitment', () => {
+test('a guard costs six, is equipped in the field and in barracks, and cannot throw on recruitment', () => {
   const s = field();
   const enemy = add(s, 'sword', 1, 6, 3);
   const fresh = play(s, { type: 'summon', kind: 'guard', cell: { x: 5, y: 3 } });
   const guard = fresh.units.at(-1);
-  assert.equal(fresh.mana[0], 10);
+  assert.equal(fresh.mana[0], 9);
   assert.equal(guard.shield, 4);
   assert.equal(guard.hp, 4);
   assert.equal(guard.woodenShield, true);
@@ -109,7 +109,7 @@ test('a final sliver of wood absorbs the entire impact, never feeds Alchemy, and
   assert.equal(weaponFor(at(rested, g)).damage, 4);
   assert.equal(applyCommand(rested, toss(g, mage)).ok, false);
   const again = play(rested, { type: 'end' });
-  assert.equal(targets(again, mage).get(cellKey(g)).damage, 3.6);
+  assert.equal(targets(again, mage).get(cellKey(g)).damage, 2.5);
 });
 
 test('the wooden shield cannot be promoted and never stacks with defense', () => {
@@ -127,13 +127,13 @@ test('a shield broken from two cells away immediately changes the counterattack 
   const s = field();
   s.research[1] = ['attack', 'counterattack'];
   const mage = add(s, 'potion', 0, 12, 10);
-  const g = add(s, 'guard', 1, 10, 10);
+  const g = add(s, 'guard', 1, 10, 10, { shield: 3 });
   assert.equal(targets(s, mage).get(cellKey(g)).counterRisk, true);
   const hit = play(s, attack(mage, g));
   assert.equal(counterattackPreview(hit).damage, 4);
   const answer = play(hit, { type: 'counterattack', strike: true, seq: hit.pendingCounterattack.seq }, 1);
   assert.equal(answer.combatCue.kind, 'lunge');
-  assert.equal(at(answer, mage).hp, 1);
+  assert.equal(at(answer, mage), undefined);
   assert.equal(at(answer, g).x, 10);
   mage.y = 12;
   assert.equal(targets(s, mage).get(cellKey(g)).counterRisk, false);

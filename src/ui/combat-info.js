@@ -1,5 +1,6 @@
 import { units } from '../data/units.js';
 import { attackDamage } from '../game/combat.js';
+import { healingFactor } from '../game/siege.js';
 import { minerYield, owns } from '../game/research.js';
 import { estate, houses, miningPaused, shiftLength } from '../game/infrastructure.js';
 import { createStatIcon } from './stat-icons.js';
@@ -97,7 +98,7 @@ function fighterEffects(state, unit, viewer) {
     if (researched('magic')) add('magic', 'Магия · урон +10%');
     if (researched('alchemy')) add('magic', 'Алхимия · обычное зелье лечит на снятые HP');
     if (researched('freshPrey')) add('magic', 'Свежая добыча · лечение ×1,5 от цели с полным здоровьем');
-    if (researched('recovery')) add('magic', unit.recoveryUsed ? 'Восстановление · использовано' : 'Восстановление · за убийство навыком +50% HP и повтор раз за жизнь', Boolean(unit.recoveryUsed));
+    if (researched('recovery')) add('magic', unit.recoveryUsed ? 'Восстановление · использовано' : 'Восстановление · за убийство навыком +' + (50 * healingFactor(state)).toLocaleString('ru') + '% HP и повтор раз за жизнь', Boolean(unit.recoveryUsed));
     if (researched('magicReserve')) add('magic', 'Магический запас · перезарядка −1 ход');
   }
   return effects;
@@ -126,7 +127,7 @@ export function showFighterStats(container, state, unit, viewer = state.turn) {
   }
   addStat('health', 'Здоровье', points(unit.hp) + '/' + spec.hp);
   if (spec.passive) {
-    addStat('income', 'Доход', miningPaused(state, unit.owner) ? 'Пауза' : '+' + minerYield(state, unit.owner));
+    addStat('income', 'Доход', state.blockade === unit.owner ? 'Блокада · 1 на всех' : miningPaused(state, unit.owner) ? 'Пауза' : '+' + minerYield(state, unit.owner));
     addStat('time', 'Начислений', String(shiftLength(unit) - unit.worked));
   } else {
     const base = points(attackDamage(state, unit));

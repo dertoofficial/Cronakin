@@ -16,7 +16,7 @@ export function cardPreview(kind, research = []) {
   const result = { damage: attackDamage(state, actor), cooldowns };
   if (unit.rangedDamage) result.rangedDamage = attackDamage(state, actor, 2);
   if (unit.unarmed) result.unarmedDamage = attackDamage(state, { ...actor, woodenShield: false });
-  if (kind === 'potion') result.splash = [4, abilities.splash.edgeDamage].map(base => attackDamage(state, actor, 1, base));
+  if (kind === 'potion') result.splash = [abilities.splash.damage, abilities.splash.edgeDamage].map(base => attackDamage(state, actor, 1, base));
   return result;
 }
 
@@ -31,14 +31,14 @@ function card(kind, rarity, fighting, tool, attack, notes = []) {
   if (!unit.passive) {
     const damage = unit.rangedDamage ? unit.damage + ' в упор / ' + String(unit.rangedDamage).replace('.', ',') + ' броском' : unit.damage + ' HP';
     stats.push(['Урон', damage], ['Дистанция', unit.range === 1 ? 'Соседняя клетка' : '1–' + unit.range + ' клетки'],
-      ['Перемещение', unit.moveRange ? 'До ' + unit.moveRange + ' клеток' : '1 клетка']);
+      ['Перемещение', unit.moveRange ? 'До ' + unit.moveRange + ' клеток' : '1 клетка, маршем — 2']);
   }
   stats.push(...tool);
   if (kind === 'guard') {
     stats.find(([key]) => key === 'Урон')[1] = '1,5 / 4 HP';
     stats.find(([key]) => key === 'Здоровье')[1] = unit.hp + ' HP + щит ' + unit.equipmentHp + ' HP';
     stats.find(([key]) => key === 'Дистанция')[1] = 'До 2 клеток';
-    stats.find(([key]) => key === 'Перемещение')[1] = '1 клетка, назад — 2';
+    stats.find(([key]) => key === 'Перемещение')[1] = '1 клетка, маршем и назад — 2';
   }
   const skills = Object.keys(abilities).filter(id => abilities[id].kind === kind);
   return { name: unit.name, category: 'Карта', group: unit.group, rarity, hp: unit.hp,
@@ -61,7 +61,7 @@ export const profiles = {
     'Удар щитом наносит соседней цели 1,5 урона. Без щита Страж наносит 4 урона кулаком. Вплотную он бьёт в любую сторону. На две клетки делает выпад по ряду или столбцу и возвращается на место. Для выпада клетка между Стражем и целью должна быть свободна.',
     ['У деревянного щита 4 HP. Он полностью поглощает даже тот удар, который его разбивает.',
       'После потери деревянного щита Страж может получить обычный щит от «Обороны». При этом он продолжает драться руками и не может бросать щит.',
-      'Страж шагает на соседнюю клетку или отступает на две клетки по прямой к своей крепости. Ветер ограничивает шаг одной клеткой.']),
+      'Страж может пройти на две клетки по прямой вперёд на своей половине или отступить на две клетки к своей крепости. Ветер ограничивает шаг одной клеткой.']),
   sword: card('sword', 'Прозрачная', ['Ближний бой', 'Ближайший бой'],
     [['Прочность меча', units.sword.strength + '%']], 'Удар мечом по соседней клетке снимает 3 HP с бойца или вражеской стены.'),
   bow: card('bow', 'Прозрачная', ['Дальний бой', 'Слабый дальний бой'],

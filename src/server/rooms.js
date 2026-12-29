@@ -1,3 +1,4 @@
+import { units } from '../data/units.js';
 import { advanceClock, clockAfter, turnSeconds } from './clock.js';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
@@ -20,6 +21,9 @@ const previousPresets = {
 };
 
 function restoreMatch(match) {
+  for (const unit of match.units) {
+    if (unit.kind === 'potion') unit.hp = Math.min(unit.hp, units.potion.hp);
+  }
   match.lockedDeckCards ??= [0, 1].map(owner => {
     const preset = match.decks?.[owner];
     return match.deckLocked?.[owner] && typeof preset === 'string' && Object.hasOwn(previousPresets, preset)

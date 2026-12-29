@@ -1,5 +1,5 @@
 import { units } from '../data/units.js';
-import { cellKey, distance, inside, kingdomOwner, wallOwner, wallRows } from '../map/board.js';
+import { cellKey, distance, inside, kingdomOwner, size, wallOwner, wallRows } from '../map/board.js';
 
 const tileAt = (state, cell) => state.terrain?.[cellKey(cell)];
 const wallAt = (state, cell) => state.walls[wallOwner(cell)] > 0;
@@ -21,6 +21,13 @@ export function planMove(state, index, actor, cell) {
       actor.x === cell.x && cell.y - actor.y === (actor.owner ? 2 : -2)) {
     const route = [{ x: actor.x, y: (actor.y + cell.y) / 2 }, cell];
     return route.some(tile => blocked(state, index, actor, tile) || mountain(state, tile)) ? null : { route };
+  }
+  // A straight march stays on the home half. Use normal collision and water resolution.
+  if (range === 2 && !actor.onWall && actor.kind !== 'spear' && state.weather !== 'wind' && actor.x === cell.x &&
+      cell.y - actor.y === (actor.owner ? -2 : 2) && (actor.owner ? cell.y >= size / 2 : cell.y < size / 2)) {
+    const route = [{ x: actor.x, y: (actor.y + cell.y) / 2 }, cell];
+    if (route.some(c => blocked(state, index, actor, c) || mountain(state, c))) return null;
+    return { route, motion: 'march' };
   }
   const limit = state.weather === 'wind' ? 1 : units[actor.kind].moveRange ?? 1;
   if (actor.usedVault || range < 1 || range > limit ||

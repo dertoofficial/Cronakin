@@ -89,7 +89,7 @@ function abilityEntry(id, values) {
   timer.title = timer.getAttribute('aria-label');
   const description = id === 'splash'
     ? 'Дальность до ' + range + ' клеток. В центре ' + number.format(values.splash[0]) + ' HP урона, на соседних клетках ' +
-      number.format(values.splash[1]) + ' HP. Стена укрывает бойцов. Со следующего хода после призыва. За ход бросает только один алхимик.'
+      number.format(values.splash[1]) + ' HP. Бросок расходует действие. Целая стена даёт укрытие. Доступен со следующего хода после призыва, одному алхимику за ход.'
     : hint;
   item.append(icon, element('strong', name), timer, element('p', description));
   return item;

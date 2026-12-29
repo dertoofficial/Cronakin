@@ -9,9 +9,9 @@ export const abilities = {
     hint: 'Страж бросает деревянный щит в одного врага на расстоянии до двух клеток. Щит наносит 4,5 урона и возвращается. Бросок расходует действие. В ход призыва и после потери щита бросать нельзя.' },
   guard: { kind: 'sword', name: 'Стойка щита', cooldown: 2, hint: 'Следующий удар по мечнику наносит на 1 меньше урона. Действует до твоего следующего хода.' },
   aim: { kind: 'bow', name: 'Прицельный выстрел', cooldown: 2, hint: 'Следующая стрела в этом ходу проходит через деревья и камни.' },
-  heal: { kind: 'potion', name: 'Лечение рядом · 25%', cooldown: 2, hint: 'Восстанавливает четверть максимального здоровья всем соседним союзникам, включая шахтёров и маноносителя.' },
-  self: { kind: 'potion', name: 'Самолечение · 50%', cooldown: 3, hint: 'Восстанавливает половину максимального здоровья алхимика.' },
-  splash: { kind: 'potion', name: 'Зелье по области', edgeDamage: 2.5, cooldown: 2, range: 3, hint: 'Урон в центре — 4 HP, на соседних клетках — 2,5 HP. Целая стена укрывает бойцов.' },
+  heal: { kind: 'potion', fraction: 0.25, name: 'Лечение рядом · 25%', cooldown: 2, hint: 'Восстанавливает четверть максимального здоровья всем соседним союзникам, включая шахтёров и маноносителя.' },
+  self: { kind: 'potion', fraction: 0.5, name: 'Самолечение · 50%', cooldown: 3, hint: 'Восстанавливает половину максимального здоровья алхимика.' },
+  splash: { kind: 'potion', name: 'Зелье по области', usesAction: true, damage: 3, edgeDamage: 1.5, cooldown: 2, range: 3, hint: 'Расходует действие. В центре — 3 HP, вокруг — 1,5 HP. Целая стена укрывает бойцов.' },
   vault: { kind: 'spear', name: 'Перелёт', cooldown: 2, range: 3,
     hint: 'На третью клетку по горизонтали или вертикали. Можно перелететь бойцов, воду и гору на второй клетке. Для посадки нужна свободная суша. Целые стены и постройки блокируют прыжок. Недоступен в ход призыва и из вражеского королевства. Шаг возможен до прыжка, атака — и после, если осталось действие.' },
 };
@@ -55,16 +55,18 @@ export function applyAbility(state, actor, { skill, cell }) {
     state.lastEvent = 'Лучник прицелился. Теперь выбери цель.';
   } else if (skill === 'splash') {
     state.splashCaster = actor.id;
+    actor.spent = true;
+    delete actor.unstoppableAction;
     for (const unit of state.units) {
       const offset = distance(unit, cell);
       if (unit.owner !== actor.owner && offset <= 1 && !wallBlocksShot(state, actor, unit)) {
-        const hit = hitUnit(state, actor, unit, attackDamage(state, actor, 1, offset === 0 ? 4 : abilities.splash.edgeDamage));
+        const hit = hitUnit(state, actor, unit, attackDamage(state, actor, 1, offset === 0 ? abilities.splash.damage : abilities.splash.edgeDamage));
         if (hit.remaining === 0) killed = true;
       }
     }
     const courier = state.estates?.[1 - actor.owner]?.courier;
     if (courier && distance(courier, cell) <= 1 && !wallBlocksShot(state, actor, courier)) {
-      const damage = attackDamage(state, actor, 1, distance(courier, cell) === 0 ? 4 : abilities.splash.edgeDamage);
+      const damage = attackDamage(state, actor, 1, distance(courier, cell) === 0 ? abilities.splash.damage : abilities.splash.edgeDamage);
       if (damage >= courier.hp) {
         killed = true;
         rewardKill(state, actor);
@@ -72,13 +74,13 @@ export function applyAbility(state, actor, { skill, cell }) {
       hitAsset(state, courier, damage);
     }
   } else if (skill === 'self') {
-    healUnit(actor, 0.5, state);
+    healUnit(actor, abilities.self.fraction, state);
   } else if (skill === 'heal') {
     for (const unit of state.units) {
-      if (unit.owner === actor.owner && distance(actor, unit) === 1) healUnit(unit, 0.25, state);
+      if (unit.owner === actor.owner && distance(actor, unit) === 1) healUnit(unit, abilities.heal.fraction, state);
     }
     const courier = state.estates?.[actor.owner]?.courier;
-    if (courier && distance(actor, courier) === 1) healUnit(courier, 0.25, state);
+    if (courier && distance(actor, courier) === 1) healUnit(courier, abilities.heal.fraction, state);
   }
   actor.cooldowns[skill] = 1 + abilityCooldown(state, actor.owner, skill);
   if (killed && actor.hp > 0 && !actor.recoveryUsed && owns(state, actor.owner, 'recovery')) {

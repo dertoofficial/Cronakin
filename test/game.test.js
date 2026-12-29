@@ -26,7 +26,7 @@ test('both kingdoms deploy before any fighter can act', () => {
 
 test('mana preview agrees with five payouts and miner departure', () => {
   let state = play(createMatch(0), { type: 'summon', kind: 'miner', cell: { x: 0, y: 3 } });
-  for (const expected of [5, 7, 9, 11, 13, 14]) {
+  for (const expected of [5, 7, 9, 11, 13, 15]) {
     assert.equal(nextMana(state, 0), expected);
     state = end(end(state));
     assert.equal(state.mana[0], expected);
@@ -38,7 +38,7 @@ test('turn limit resolves a tied siege and prevents further actions', () => {
   let state = createMatch(17);
   for (let turn = 1; turn <= 80; turn++) {
     assert.equal(state.winner, null);
-    if (turn === 41) assert.deepEqual(state.walls, [9, 9]);
+    if (turn === 25) assert.deepEqual(state.walls, [9, 9]);
     state = end(state);
   }
   assert.equal(state.winner, 'draw');

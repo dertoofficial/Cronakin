@@ -109,12 +109,12 @@ test('the cooldown shown in the guide counts skipped own turns, with and without
     assert.equal(abilityCooldown(s, 0, 'guard'), 2);
     const command = cast(mage, 'self');
     s = play(s, command);
-    assert.equal(at(s, mage).hp, 3.5);
+    assert.equal(at(s, mage).hp, 3);
     for (let n = 0; n <= cooldown; n++) {
       assert.equal(applyCommand(s, command).ok, false);
       s = end(end(s));
     }
-    assert.equal(at(play(s, command), mage).hp, 5);
+    assert.equal(at(play(s, command), mage).hp, 4);
   }
 });
 
@@ -182,7 +182,7 @@ test('vault respects summon timing, breached borders, and restrictions inside th
   assert.equal(applyCommand(next, cast(spear, 'vault', {x:5, y:13})).ok, false);
 });
 
-test('an area potion deals four in the centre, 2.5 to neighbours, and respects sides and walls', () => {
+test('an area potion deals three in the centre, 1.5 to neighbours, and respects sides and walls', () => {
   const s = field();
   const mage = add(s, 'potion', 6, 12);
   const centre = add(s, 'sword', 6, 14, 1);
@@ -191,11 +191,11 @@ test('an area potion deals four in the centre, 2.5 to neighbours, and respects s
   const sheltered = add(s, 'sword', 6, 15, 1);
   const splash = cast(mage, 'splash', {x:6, y:14});
   const hit = play(s, splash);
-  assert.equal(at(hit, centre).hp, 1);
-  assert.equal(at(hit, edge).hp, 2.5);
+  assert.equal(at(hit, centre).hp, 2);
+  assert.equal(at(hit, edge).hp, 3.5);
   assert.equal(at(hit, ally).hp, 5);
   assert.equal(at(hit, sheltered).hp, 5);
-  assert.equal(at(hit, mage).spent, false);
+  assert.equal(at(hit, mage).spent, true);
   s.walls[1] = 0;
-  assert.equal(at(play(s, splash), sheltered).hp, 2.5);
+  assert.equal(at(play(s, splash), sheltered).hp, 3.5);
 });

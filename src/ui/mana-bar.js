@@ -1,4 +1,4 @@
-import { minerCount, nextMana, nextOwnerTurn, turnIncome } from '../game/match.js';
+import { minerCount, nextMana, nextOwnerTurn, incomeSources } from '../game/match.js';
 import { manaCapacity } from '../game/research.js';
 import { capacity as mineCapacity, returnAmount } from '../game/infrastructure.js';
 import { createStatIcon } from './stat-icons.js';
@@ -43,8 +43,12 @@ export function setupManaBar(bar) {
     });
     const miners = minerCount(match, owner);
     const nextCapacity = manaCapacity(match, owner, turn);
+    const { mining, front, relief, blockaded } = incomeSources(match, owner, turn);
     const source = turn <= 2 ? 'Стартовый запас' : 'Базовый доход +1' +
-      (miners ? ' · от шахтёров +' + (turnIncome(match, owner, turn) - 1) : '') +
+      (miners ? ' · от шахтёров +' + mining : '') +
+      (blockaded ? ' · блокада' : '') +
+      (front ? ' · за чужую половину +' + front : '') +
+      (relief ? (relief === 4 ? ' · обоз +' : ' · без шахтёров +') + relief : '') +
       (returnAmount(match, owner, turn) ? ' · доставка из банка +' + returnAmount(match, owner, turn) : '');
     income.textContent = !affordable ? 'Не хватает ' + (cost - value)
       : cost ? 'После призыва ' + (value - cost) : 'След. ход ' + predicted + ' (+' + gain + ')';

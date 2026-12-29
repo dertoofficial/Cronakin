@@ -1,12 +1,12 @@
-import { lastRound, roundNumber, siegeStartRound, recruitmentCost, resolveSiege, scorePosition } from './siege.js';
+import { advanceCount, blockadeTarget, erosionRound, lastRound, roundNumber, siegeStartRound, recruitmentCost, resolveSiege, scorePosition } from './siege.js';
 import { canBreachWall, decks, defaultDeck, equipmentFor, units, validDeckCards, weaponFor } from '../data/units.js';
 import {
-  canSummonAt, cellKey, createOre, distance, inside, isMine, isWallPost, size, thrones,
+  canSummonAt, cellKey, createOre, distance, inside, isMine, isWallPost, kingdomOwner, size, thrones,
   wallBlocksShot, wallOwner, wallRows, wallStrength,
 } from '../map/board.js';
 import { abilities, abilityError, applyAbility } from './abilities.js';
 import {
-  alchemyHealing, attackDamage, finishCombatTurn, hitUnit, livingMaxHp, previewHit, rewardKill, startCombatTurn,
+  alchemyHealing, attackDamage, finishCombatTurn, hitGarrison, hitUnit, livingMaxHp, previewHit, rewardKill, startCombatTurn,
 } from './combat.js';
 import {
   assetAt, assetList, barracksAt, capacity, consumeSupport, estate, estateCommand, hitAsset, inspire, miningPaused,
@@ -24,7 +24,7 @@ export function wallMomentum(state, owner = state.turn) {
   return roundNumber(state) >= assaultRound && state.lastBreachStrike?.[owner] !== state.turnNumber;
 }
 export function contestedSummon(state, owner, cell) {
-  return roundNumber(state) >= siegeStartRound && !state.walls[owner] &&
+  return !state.walls[owner] &&
     state.units.some(u => u.owner !== owner && !units[u.kind].passive &&
       (owner ? u.y > wallRows[owner] : u.y < wallRows[owner]) && distance(u, cell) <= 1);
 }
@@ -45,8 +45,25 @@ export const minerCount = (state, owner) =>
 const isWorking = (state, unit, turn) => unit.kind === 'miner' && unit.hp > 0 &&
   unit.worked < shiftLength(unit) && !miningPaused(state, unit.owner, turn) &&
   isMine(unit, unit.owner, estate(state, unit.owner).expanded);
-export const turnIncome = (state, owner, turn = state.turnNumber) =>
-  1 + state.units.filter(unit => unit.owner === owner && isWorking(state, unit, turn)).length * minerYield(state, owner);
+export function incomeSources(state, owner, turn = state.turnNumber) {
+  const workers = state.units.filter(u => u.owner === owner && isWorking(state, u, turn)).length;
+  const blockaded = state.blockade === owner;
+  const mining = blockaded ? Math.min(1, workers) : workers * minerYield(state, owner);
+  const front = Number(!blockaded && advanceCount(state, owner) > 0);
+    // A deck without miners can live off its supply train. Switching the deck
+  // cannot combine this payment with active workers or paused construction shifts.
+  let relief = 0;
+  if (!blockaded && !minerCount(state, owner)) {
+    if (!deckFor(state, owner).cards.includes('miner')) relief = turn >= 7 ? 4 : 0;
+    else if (turn >= 11) relief = 1;
+  }
+  return { mining, front, relief, blockaded };
+}
+
+export function turnIncome(state, owner, turn = state.turnNumber) {
+  const { mining, front, relief } = incomeSources(state, owner, turn);
+  return 1 + mining + front + relief;
+}
 export const nextOwnerTurn = (state, owner) => state.turnNumber + (state.turn === owner ? 2 : 1);
 export function nextMana(state, owner, turn = nextOwnerTurn(state, owner)) {
   const income = turn > 2 ? turnIncome(state, owner, turn) : 0;
@@ -62,6 +79,16 @@ function startTurn(state, owner) {
   state.weather = weatherFor(state.seed, state.turnNumber);
   state.mana[owner] = Math.min(manaCapacity(state, owner), state.mana[owner] +
     (state.turnNumber > 2 ? turnIncome(state, owner) : 0));
+  // The penalty was earned at the start of the opponent's turn. Pay it once,
+  // then evaluate the other side. Never apply damage from a preview or a poll.
+  state.blockade = blockadeTarget(state, owner);
+  if (state.blockade !== null) {
+    for (const u of state.units) {
+      if (u.owner === state.blockade && !units[u.kind].passive && kingdomOwner(u) === u.owner) hitGarrison(state, u);
+    }
+    removeDefeated(state);
+    state.lastEvent = 'Блокада · удар по гарнизону, добыча ограничена одной маной.';
+  }
   // Bank withdrawals may wait for space, but an earned shift cannot be carried over.
   startEstateTurn(state, owner);
   for (const unit of state.units) {
@@ -192,12 +219,14 @@ function inspectedAction(state, action, index) {
       return movement.error ? invalid(movement.error) : { ok: true, actorId: actor.id, movement };
     }
     if (!error && action.skill === 'splash') {
+      // Recovery refreshes only this spell. It never grants a move or a normal attack.
+      if (actor.spent && state.splashCaster !== actor.id) return invalid('На бросок нужно действие.');
       if (state.splashCaster != null && state.splashCaster !== actor.id) return invalid('В этом ходу зелье по области уже бросил другой алхимик.');
       if (actor.summonedOnTurn === state.turnNumber) return invalid('Бросок по области доступен со следующего хода.');
     }
     if (!error && action.skill === 'splash' && wallBlocksShot(state, actor, cell)) return invalid('Целая стена перекрывает бросок.');
     return error ? invalid(error) : { ok: true, actorId: actor.id,
-      rawDamage: action.skill === 'splash' ? attackDamage(state, actor) : undefined,
+      rawDamage: action.skill === 'splash' ? attackDamage(state, actor, 1, abilities.splash.damage) : undefined,
       splashDamage: action.skill === 'splash' ? attackDamage(state, actor, 1, abilities.splash.edgeDamage) : undefined };
   }
 
@@ -223,7 +252,7 @@ function inspectedAction(state, action, index) {
       return { ok: true, garrison: { x: house.x, y: house.y } };
     }
     if (kind !== 'miner' && contestedSummon(state, owner, cell)) {
-      return invalid('Долгая осада. Нельзя призвать бойца рядом с захватчиком.');
+      return invalid('После прорыва нельзя призывать бойцов вплотную к захватчику.');
     }
     return { ok: true };
   }
@@ -252,6 +281,9 @@ function inspectedAction(state, action, index) {
     if (actor.usedVault) return invalid('После Перелёта можно атаковать, но шагать уже нельзя.');
     const movement = planMove(state, index, actor, cell);
     return movement ? { ok: true, actorId: actor.id, movement } : invalid('На эту клетку нельзя перейти.');
+  }
+  if (type === 'attack' && actor.summonedOnTurn === state.turnNumber && !state.walls[owner]) {
+    return invalid('После прорыва подкрепление атакует со следующего хода.');
   }
   if (type !== 'attack') return invalid('Неизвестное действие.');
 
@@ -300,7 +332,7 @@ export function listBoardTargets(state, { unitId, summonKind, skill, climb = fal
   const spec = units[actor?.kind];
   const range = climb ? 1 : skill ? (abilities[skill]?.range ?? 0)
     : actor?.kind === 'guard' ? 2
-    : actor?.kind === 'bow' && owns(state, actor.owner, 'hiddenSupport') ? 3 : Math.max(spec?.range ?? 1, spec?.moveRange ?? 1);
+    : actor?.kind === 'bow' && owns(state, actor.owner, 'hiddenSupport') ? 3 : Math.max(2, spec?.range ?? 1, spec?.moveRange ?? 1);
   const left = summonKind ? 0 : Math.max(0, actor.x - range);
   const right = summonKind ? size - 1 : Math.min(size - 1, actor.x + range);
   const top = summonKind ? 0 : Math.max(0, actor.y - range);
@@ -388,7 +420,7 @@ export function skippedAction(state) {
   return null;
 }
 
-function finishAction(state) {
+function removeDefeated(state) {
   for (const unit of state.units) {
     if (unit.kind !== 'guard' || unit.hp > 0) continue;
     state.helmets ??= [];
@@ -401,6 +433,10 @@ function finishAction(state) {
       delete unit.onslaughtTargetId;
     }
   }
+}
+
+function finishAction(state) {
+  removeDefeated(state);
   for (const player of [0, 1]) {
     const occupant = unitAt(state, thrones[1 - player]);
     if (occupant?.owner !== player || (state.throneHolders && state.throneHolders[player] !== occupant.id)) {
@@ -482,7 +518,7 @@ export function applyCommand(previous, command, player = previous.turn) {
       delete unit.unstoppableAction;
     }
     state.turnNumber++;
-    if (state.turnNumber % 2 === 1 && roundNumber(state) >= siegeStartRound) {
+    if (state.turnNumber % 2 === 1 && roundNumber(state) >= erosionRound) {
       for (const side of [0, 1]) damageWall(state, side, Math.min(1, state.walls[side]));
       if (previous.walls.some(Boolean) && !state.walls.some(Boolean)) state.lastEvent = 'Долгая осада разрушила последние укрепления.';
     }
@@ -602,7 +638,7 @@ function applyMovement(state, actor, { cell, motion, drowned, failed }) {
     state.lastEvent = 'Копьеносец отступил: впереди вода, а места для приземления нет.';
   } else if (motion) {
     state.lastEvent = { bridge: 'Копьеносец переправился через воду.', mountain: 'Копьеносец перепрыгнул гору.',
-      vault: 'Копьеносец выполнил Перелёт.' }[motion];
+      march: 'Марш · две клетки вперёд.', vault: 'Копьеносец выполнил Перелёт.' }[motion];
   }
   if (motion && distance(from, cell)) {
     state.combatCue = { seq: (state.combatCue?.seq ?? 0) + 1, kind: motion, actorId: actor.id,

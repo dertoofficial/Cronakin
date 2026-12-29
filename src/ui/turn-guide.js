@@ -1,4 +1,4 @@
-import { recruitmentCost } from '../game/siege.js';
+import { blockadeRound, blockadeTarget, erosionRound, exhaustionRound, fatigueRound, musterLimitRound, recruitmentCost, reinforcementRound } from '../game/siege.js';
 import { assaultRound, wallMomentum, canUseUnits, deckFor, hasSummon, lastRound, nextMana, roundNumber, siegeStartRound, unitAt } from '../game/match.js';
 import { bankSites, barracksSites, courierPosition, estate, exitSites, expansionClear, expansionCost, houses, transferLimits } from '../game/infrastructure.js';
 import { units } from '../data/units.js';
@@ -43,16 +43,20 @@ function estateHint(match) {
 
 export function siegeNotice(match) {
   const round = roundNumber(match);
-  if (round >= siegeStartRound) {
-    const stage = round > lastRound ? 'Захват в дополнительное время' : round === lastRound ? 'Финал осады'
-      : round >= 36 ? 'Осада · 2 бойца за ход, лечение −50%' : round >= 31 ? 'Осада · лечение −25%'
-      : round >= 26 ? 'Осада · +1 мана за повторный призыв' : 'Долгая осада · −1 HP стенам за раунд';
-    return stage + ' · Синие ' + (match.territory?.[0] ?? 0) + ' · Красные ' + (match.territory?.[1] ?? 0);
-  }
-  if (!match.walls.some(Boolean)) return '';
-  if (round === assaultRound - 1) return 'Со следующего раунда первый удар по стене за ход наносит на 1 больше.';
-  if (round >= assaultRound && round < siegeStartRound - 1 && match.walls[1 - match.turn] && wallMomentum(match)) return 'Штурм · +1 к первому удару по стене';
-  if (round === siegeStartRound - 1) return 'Со следующего раунда стены теряют по 1 HP каждый раунд.';
+  const score = round < siegeStartRound ? '' :
+    ' · Синие ' + (match.territory?.[0] ?? 0) + ' · Красные ' + (match.territory?.[1] ?? 0);
+  if (round > lastRound) return 'Захват в дополнительное время' + score;
+  if (round === lastRound) return 'Финал осады' + score;
+  if (match.blockade != null) return 'Блокада ' + (match.blockade ? 'красных' : 'синих') + ' · шахта даёт до 1 маны' + score;
+  if (blockadeTarget(match, 1 - match.turn) === match.turn) return 'Угроза блокады · перейди середину или вытесни врага' + score;
+  if (round >= exhaustionRound) return 'Осада · 2 бойца за ход, лечение −50%' + score;
+  if (round >= musterLimitRound) return 'Осада · 2 бойца за ход, лечение −25%' + score;
+  if (round >= fatigueRound) return 'Осада · лечение −25%' + score;
+  if (round >= assaultRound && match.walls[1 - match.turn] && wallMomentum(match)) return 'Штурм · +1 к первому удару по стене';
+  if (round >= blockadeRound) return 'Долгая осада · держи двух бойцов на чужой половине';
+  if (round >= erosionRound) return 'Долгая осада · −1 HP стенам за раунд';
+  if (round === erosionRound - 1) return 'Повторный призыв дороже. Со следующего раунда стены теряют по 1 HP.';
+  if (round === reinforcementRound - 1) return 'Со следующего раунда повторный призыв дорожает на 1 ману.';
   return '';
 }
 

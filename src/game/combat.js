@@ -51,6 +51,11 @@ function applyHit(state, target, hit) {
   delete target.guarding;
 }
 
+// Siege damage can be blocked, but has no attacker for reflection or kill bonuses.
+export function hitGarrison(state, unit) {
+  applyHit(state, unit, previewHit(unit, 1));
+}
+
 export function hitUnit(state, actor, target, damage) {
   const hit = previewHit(target, damage);
   const enemy = target.owner !== actor.owner;

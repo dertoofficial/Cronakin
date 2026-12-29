@@ -136,6 +136,7 @@ function validMatch(match) {
   if (!record(match) || match.winner !== null || !Number.isSafeInteger(match.seed) ||
       !integer(match.turnNumber, 1, overtimeLimit * 2) ||
       (match.turnNumber > lastRound * 2 && !match.holds?.some?.(Boolean) && match.winner === null) ||
+      (match.blockade != null && !integer(match.blockade, 0, 1)) ||
       (match.territory !== undefined && !pair(match.territory, n => integer(n, 0, 40))) ||
       !integer(match.recruits ?? 0, 0, 20) ||
       !integer(match.splashCaster ?? 0, 0, match.nextId) || !integer(match.turn, 0, 1) ||
@@ -177,6 +178,10 @@ export function loadLocalMatch() {
     if (!raw) return null;
     const state = JSON.parse(raw);
     if (!Number.isSafeInteger(state?.seed) || 'terrain' in state || 'ore' in state) return null;
+    // Beta 5 saves can contain a five-HP alchemist.
+    for (const unit of state.units) {
+      if (unit.kind === 'potion' && unit.hp > units.potion.hp && unit.hp <= 5) unit.hp = units.potion.hp;
+    }
     const match = { ...state, terrain: createTerrain(state.seed), ore: createOre() };
     return validMatch(match) ? match : null;
   } catch {

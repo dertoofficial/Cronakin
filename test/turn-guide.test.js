@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyCommand, createMatch, hasSummon, lastRound, listBoardTargets,
-  siegeStartRound, skippedAction, unitActionKind } from '../src/game/match.js';
+  skippedAction, unitActionKind } from '../src/game/match.js';
 import { thrones } from '../src/map/board.js';
 import { bankSites, exitSites, towers } from '../src/game/infrastructure.js';
 import { directionNames, technologies } from '../src/game/research.js';
+import { erosionRound } from '../src/game/siege.js';
 import { describeTurn, siegeNotice } from '../src/ui/turn-guide.js';
 
 function play(match, command) {
@@ -118,6 +119,8 @@ test('the turn guide checks construction prices, free cells, and bank transfers 
   checkEstateHint(s, /расширить шахту/);
   s.units.push({ x: 1, y: 1, id: s.nextId++, owner: 0, kind: 'sword', spent: true, cooldowns: { guard: 1 } });
   assert.match(describeTurn(s,0,0).tip, /Действий не осталось/);
+  s.turnNumber = 47;
+  s.recruits = 2;
   s.mana[0] = 6;
   checkEstateHint(s, /построить Манобанк/);
   const bank = play(s, { type:'estate', order:'bank', cell:bankSites(s,0)[0] });
@@ -129,6 +132,8 @@ test('the turn guide checks construction prices, free cells, and bank transfers 
 
 test('one vacant site is enough to rebuild a bank only if a courier is still alive', () => {
   const s = estateTurn();
+  s.turnNumber = 47;
+  s.recruits = 2;
   s.mana[0] = 6;
   const [last, ...others] = bankSites(s,0);
   for (const cell of others) {
@@ -163,8 +168,8 @@ test('capture progress belongs to the holder and resets for a replacement', () =
 
 test('siege is announced before the first tick, tiebreaker remains visible after both walls fall', () => {
   const state = createMatch(0);
-  state.turnNumber = 2 * (siegeStartRound - 2);
-  assert.match(siegeNotice(state), /Штурм/);
+  state.turnNumber = 2 * (erosionRound - 2);
+  assert.match(siegeNotice(state), /призыв/);
   const warning = end(state);
   assert.match(siegeNotice(warning), /следующего раунда/);
   const siege = end(end(warning));
@@ -172,8 +177,8 @@ test('siege is announced before the first tick, tiebreaker remains visible after
   assert.match(siegeNotice(siege), /осада/);
   const opening = { ...siege, walls: [1, 2] };
   const breach = end(end(opening));
-  assert.deepEqual(breach.breachedAt, [siegeStartRound + 1, null]);
-  assert.deepEqual(end(end(breach)).breachedAt, [siegeStartRound + 1, siegeStartRound + 2]);
+  assert.deepEqual(breach.breachedAt, [erosionRound + 1, null]);
+  assert.deepEqual(end(end(breach)).breachedAt, [erosionRound + 1, erosionRound + 2]);
   siege.walls = [0, 0];
   assert.match(siegeNotice(siege), /осада/);
   siege.turnNumber = lastRound * 2;

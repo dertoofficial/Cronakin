@@ -31,6 +31,20 @@ const answer = (state, strike) => play(state, {
   type: 'counterattack', strike, seq: state.pendingCounterattack.seq,
 }, state.pendingCounterattack.owner);
 
+test('attack upgrades cost 6 and 9 mana, with no partial charge on failure', () => {
+  let state = field(['attack']);
+  for (const [direction, cost] of [['onslaught', 6], ['unstoppable', 9]]) {
+    const buy = { type: 'research', direction };
+    const poor = { ...state, mana: [cost - 1, 15] };
+    assert.equal(applyCommand(poor, buy).ok, false);
+    assert.equal(poor.mana[0], cost - 1);
+    const next = play(state, buy);
+    assert.equal(next.mana[0], state.mana[0] - cost);
+    state = next;
+  }
+  assert.equal(state.mana[0], 0);
+});
+
 test('second-tier upgrades require their own parent, charge once and stay with the buyer', () => {
   for (const [direction, spec] of Object.entries(technologies)) {
     if (!spec.parent) continue;
@@ -152,11 +166,11 @@ test('Fresh Prey multiplies only actual HP loss on full targets and never resurr
   const mage = add(state, 'potion', 0, 8, 8, { hp: 1 });
   const target = add(state, 'sword', 1, 8, 9, { shield: 1, shieldLevel: 2 });
   const plan = preview(state, mage, target);
-  assert.equal(plan.damage, 2.4);
-  assert.equal(plan.healing, 3.6);
-  assert.equal(at(play(state, plan.command), mage).hp, 4.6);
+  assert.equal(plan.damage, 1.3);
+  assert.equal(plan.healing, 1.9);
+  assert.equal(at(play(state, plan.command), mage).hp, 2.9);
   target.hp = 4.9;
-  assert.equal(preview(state, mage, target).healing, 2.4);
+  assert.equal(preview(state, mage, target).healing, 1.3);
   target.hp = 1;
   assert.equal(preview(state, mage, target).healing, 1);
   target.shieldLevel = 3;
@@ -167,19 +181,19 @@ test('Fresh Prey multiplies only actual HP loss on full targets and never resurr
 test('Recovery works once per mage per life even when splash defeats multiple units at once', () => {
   let state = field(['magic', 'magicReserve', 'recovery', 'alchemy', 'freshPrey']);
   const mage = add(state, 'potion', 0, 8, 8, { hp: 1 });
-  add(state, 'bow', 1, 10, 8);
-  add(state, 'sword', 1, 10, 9, { hp: 2 });
-  add(state, 'bow', 1, 8, 10);
+  add(state, 'bow', 1, 10, 8, { hp: 3 });
+  add(state, 'sword', 1, 10, 9, { hp: 1.5 });
+  add(state, 'bow', 1, 8, 10, { hp: 3 });
   const cast = cell => ({ type: 'ability', skill: 'splash', id: mage.id, cell });
   state = play(state, cast({ x: 10, y: 8 }));
   assert.equal(state.units.length, 2);
   assert.equal(at(state, mage).cooldowns.splash, 0);
-  assert.equal(at(state, mage).hp, 3.5);
-  assert.equal(at(state, mage).spent, false);
+  assert.equal(at(state, mage).hp, 3);
+  assert.equal(at(state, mage).spent, true);
   assert.equal(state.combatCue.recovery, true);
   state = play(state, cast({ x: 8, y: 10 }));
   assert.equal(state.units.length, 1);
-  assert.equal(at(state, mage).hp, 3.5);
+  assert.equal(at(state, mage).hp, 3);
   assert.equal(at(state, mage).cooldowns.splash, 2);
   assert.equal(applyCommand(state, cast({ x: 9, y: 8 })).ok, false);
   assert.equal(at(end(state), mage).recoveryUsed, true);
@@ -216,11 +230,11 @@ test('Recovery cannot resurrect the caster of a splash reflected by Shield III',
   const state = field(['magic', 'magicReserve', 'recovery']);
   const mage = add(state, 'potion', 0, 7, 7, { hp: 2 });
   const shielded = add(state, 'sword', 1, 9, 8, { shield: 1, shieldLevel: 3 });
-  const victim = add(state, 'bow', 1, 9, 7);
+  const victim = add(state, 'bow', 1, 9, 7, { hp: 3 });
   const next = play(state, { type: 'ability', skill: 'splash', id: mage.id, cell: { x: 9, y: 7 } });
   assert.equal(at(next, mage), undefined);
   assert.equal(at(next, victim), undefined);
-  assert.equal(at(next, shielded).hp, 4.3);
+  assert.equal(at(next, shielded).hp, 5);
   assert.equal(next.combatCue.reflections.length, 1);
   assert.equal(next.combatCue.recovery, undefined);
   assert.equal(next.pendingCounterattack, undefined);
@@ -240,15 +254,15 @@ test('bank, courier and site are distinct targets for attacks and area spells', 
   assert.equal(preview(state, sword, site).asset, true);
   assert.equal(play(state, strike(sword, site)).estates[1].disrupted, true);
   const splash = play(state, { type: 'ability', id: mage.id, skill: 'splash', cell: { x: 8, y: 17 } });
-  assert.equal(splash.estates[1].courier.hp, 7.3);
+  assert.equal(splash.estates[1].courier.hp, 8.4);
   assert.equal(splash.estates[1].bank.hp, 3);
   assert.equal(splash.estates[1].site.hp, 1);
   state = play(state, strike(sword, bank));
   assert.equal(state.mana[0], 5);
   assert.equal(at(state, sword).attackBonusPending, undefined);
   state = play(state, strike(mage, courier));
-  assert.equal(at(state, mage).hp, 5);
+  assert.equal(at(state, mage).hp, 4);
   assert.equal(at(state, mage).onslaughtTargetId, courier.id);
   state = play(state, strike(mage, courier));
-  assert.equal(state.estates[1].courier.hp, 1.2);
+  assert.equal(state.estates[1].courier.hp, 3.4);
 });

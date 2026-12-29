@@ -244,7 +244,7 @@ const reserveTraits = {
   guard: 'Щит на 4 HP полностью поглощает удар, который его ломает. Без щита Страж бьёт сильнее и делает выпад на две клетки.',
   sword: 'Пробивает стену в ближнем бою. В стойке щита получает на 1 меньше урона от следующего удара.',
   bow: 'Стреляет по бойцам и стенам. Прицельный выстрел проходит сквозь деревья и камни.',
-  potion: 'Лечит себя и союзников. Бросает зелье по области в девять клеток.',
+  potion: 'Лечит себя и союзников. Тратит действие на бросок по области 3 × 3.',
   miner: 'Добывает ману пять ходов подряд. Для призыва нужно свободное рабочее место.',
   spear: 'Бьёт вблизи и бросает копьё на две клетки. С «Перелётом» прыгает на третью клетку по прямой.',
 };
@@ -723,6 +723,10 @@ export function initDeckEditor({ getContext, getDeck, save }) {
     const warning = error || reason || (missingSiege && 'Для осады добавь мечника, лучника, копьеносца или стража.')
       || (otherMissingSiege && 'Добавь бойца для осады в колоду ' + (owner ? 'синих.' : 'красных.'));
     side.classList.toggle('deck-warning', Boolean(reserveMode && warning));
+    if (!warning && filled.length && !filled.includes('miner')) {
+      side.textContent = 'Обоз · +4 маны с 4-го раунда без шахтёров';
+      side.title = 'Нужна колода без карты шахтёра и ни одного своего шахтёра на поле. При блокаде обоз не приходит.';
+    } else side.removeAttribute('title');
     if (reserveMode && warning) side.textContent = warning;
     feedback.classList.toggle('deck-warning', Boolean(!reserveMode && warning));
     feedback.textContent = pending ? 'Сохраняем…' : (!reserveMode && warning) || filled.length + ' / ' + maxDeckCards;

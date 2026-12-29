@@ -26,7 +26,7 @@ import { createTutorialMatch, tutorialPrompt, tutorialTargets } from '../game/tu
 import { terrainNames, visibleTerrain } from '../map/terrain.js';
 import { initCardDrag } from './card-drag.js';
 import { playSpellArt } from './spell-art.js';
-import { recruitmentCost, overtimeLimit } from '../game/siege.js';
+import { healingFactor, recruitmentCost, overtimeLimit } from '../game/siege.js';
 import { animateBattleChanges } from './battle-effects.js';
 import { forecastFor, points, showFighterStats, unitCondition } from './combat-info.js';
 import { attackDamage } from '../game/combat.js';
@@ -913,7 +913,7 @@ function getHint(actor) {
   if (room && !canPlay()) return roomHint();
   if (match.pendingCounterattack) return 'Защитник выбирает, ответить ли на удар.';
   if (targetMode === 'climb') return 'Нажми на подсвеченный пост. Подъём использует действие лучника.';
-  if (targetMode === 'splash') return 'Укажи центр броска. Зелье попадёт по врагам на этой и соседних позициях.';
+  if (targetMode === 'splash') return 'Укажи центр броска. Зелье заденет соседние клетки и потратит действие.';
   if (targetMode === 'vault') return 'Выбери клетку приземления. Если действие ещё доступно, после прыжка можно атаковать.';
   if (targetMode === 'shieldThrow') return 'Выбери врага в радиусе двух клеток. Бросок расходует действие.';
   if (summon) {
@@ -923,12 +923,14 @@ function getHint(actor) {
     }
     if (!Number.isFinite(recruitmentCost(match, summon))) return 'В этом ходу уже призваны два бойца.';
     if (match.mana[match.turn] < recruitmentCost(match, summon)) return 'Для этого юнита не хватает маны. Выбери другую карточку.';
+    if (!match.walls[actor.owner] && actor.summonedOnTurn === match.turnNumber) return 'Стена пала. Подкрепление может двигаться, но атаковать сможет со следующего хода.';
     if (targets.size === 0) return 'Все места для этого юнита заняты. Выбери другую карточку или освободи место.';
     return summon === 'miner' ? 'Выбери обведённую площадку с киркой.'
       : [...targets.values()].some(a => a.garrison) ? 'Зелёный контур — призыв на поле. Золотой — спрятать бойца в казарме.'
       : 'Нажми на зелёную зону или перетащи туда карту.';
   }
   if (units[actor?.kind]?.passive) {
+    if (match.blockade === actor.owner) return 'Блокада. Вся шахта даст не больше 1 маны. Удержи бойца на чужой половине или вытесни врага.';
     if (miningPaused(match, actor.owner)) return 'На шахте идёт стройка. Шахтёр отдыхает и сохранит оставшиеся смены.';
     const amount = minerYield(match, actor.owner);
     return 'В начале твоего хода этот шахтёр приносит ' + (amount === 1 ? '1 ману.' : '2 маны.');
@@ -945,12 +947,14 @@ function getHint(actor) {
       return climbButton.disabled ? 'Чтобы подняться на стену, подойди к свободному посту с деревянной лестницей.'
         : 'Рядом стрелковый пост. Выбери «На стену» для подъёма или клетку для обычного шага.';
     }
+    if (!match.walls[actor.owner] && actor.summonedOnTurn === match.turnNumber) return 'Стена пала. Подкрепление может двигаться, но атаковать сможет со следующего хода.';
     if (targets.size === 0) return 'У этого бойца нет доступных шагов или целей. Выбери другого или заверши ход.';
     if (actor.kind === 'guard') return !actor.woodenShield
       ? 'Страж бьёт вблизи или делает выпад на две клетки по прямой. Для выпада нужен свободный путь.'
       : match.weather === 'wind' ? 'Ветер мешает отступить на две клетки. Можно шагнуть на одну.'
       : 'Страж бьёт щитом вблизи и может отступить на две клетки к своей крепости.';
-    return 'Светлый контур — шаг. Красный — атака.';
+    if (match.weather === 'wind') return 'Ветер. Доступен только шаг на соседнюю клетку.';
+    return 'Светлый контур — шаг или марш на две клетки вперёд по своей половине. Красный — атака.';
   }
   if (readyFighters().size) return 'Выбери бойца со светящимся кругом, чтобы шагнуть или атаковать.';
   return 'Выбери карту внизу или передай ход.';
@@ -1322,7 +1326,12 @@ function render(landed = null) {
       button.hidden = spec.kind !== actor.kind;
       const remaining = actor.cooldowns[skill] || 0;
       const active = (skill === 'guard' && actor.guarding) || (skill === 'aim' && actor.aimed && !actor.spent);
-      const name = skill === 'splash' && actor.kind === spec.kind ? 'Зелье · ' + points(attackDamage(match, actor, 1, 4)) +
+      const healRate = spec.fraction ? 100 * spec.fraction * healingFactor(match) : 0;
+      const percent = healRate.toLocaleString('ru') + '%';
+      const hint = healRate && healingFactor(match) < 1
+        ? (skill === 'self' ? 'Лечит себя на ' : 'Лечит соседних союзников на ') + percent + ' максимального здоровья с учётом осады.'
+        : spec.hint;
+      const name = healRate ? spec.name.split(' · ')[0] + ' · ' + percent : skill === 'splash' && actor.kind === spec.kind ? 'Зелье · ' + points(attackDamage(match, actor, 1, spec.damage)) +
         ' / ' + points(attackDamage(match, actor, 1, spec.edgeDamage)) + ' HP' : spec.name;
       label.textContent = name + (active ? ' · активно' : remaining ? ' · через ' + remaining + ' х.' : '');
       const canVault = skill !== 'vault' || (!remaining && listBoardTargets(match, { unitId: actor.id, skill }).size > 0);
@@ -1343,10 +1352,12 @@ function render(landed = null) {
         button.setAttribute('aria-pressed', 'false');
         continue;
       }
-      button.disabled = !canUseUnits(match) || remaining > 0 || (skill === 'aim' && actor.spent) || !canVault;
-      button.title = skill === 'vault' && !remaining && !canVault
+      button.disabled = !canUseUnits(match) || remaining > 0 || (skill === 'aim' && actor.spent) || (skill === 'splash' && actor.spent && match.splashCaster !== actor.id) || !canVault;
+      button.title = skill === 'splash' && actor.spent && match.splashCaster !== actor.id
+        ? 'На бросок нужно действие. Подожди до следующего хода.'
+        : skill === 'vault' && !remaining && !canVault
         ? actor.summonedOnTurn === match.turnNumber ? 'Доступно со следующего своего хода.' : 'Нет доступной клетки для Перелёта.'
-        : spec.hint + (cooldown ? ' Перезарядка — ' + cooldown + (cooldown === 1 ? ' ход.' : ' хода.') : ' Доступно каждый ход.');
+        : hint + (cooldown ? ' Перезарядка — ' + cooldown + (cooldown === 1 ? ' ход.' : ' хода.') : ' Доступно каждый ход.');
       button.setAttribute('aria-pressed', Boolean(spec.range && targetMode === skill));
     }
   }
