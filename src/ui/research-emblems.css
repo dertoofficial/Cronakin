@@ -1,14 +1,14 @@
-.research-compass button[data-branch] .ui-icon, .research-emblem[data-branch] {
-  display: inline-block;
-  width: 36px;
-  aspect-ratio: 1;
-  background-image: url('../../assets/research-emblems-v1.png');
-  background-repeat: no-repeat;
-  background-size: 400% 100%;
-  background-position: var(--emblem-x) center;
-  image-rendering: pixelated;
+/* Rows mirror the four paths in tools/draw_research_atlas.py. */
+.research-art {
+  display: block; flex: none; width: 32px; aspect-ratio: 1;
+  background: url('../../assets/research-atlas.png') var(--tech-x,0%) var(--tech-y,0%) / 600% 400% no-repeat;
+  image-rendering: pixelated; pointer-events: none;
 }
-[data-branch="economy"] { --emblem-x: 0%; }
-[data-branch="defense"] { --emblem-x: 33.333333%; }
-[data-branch="attack"] { --emblem-x: 66.666667%; }
-[data-branch="magic"] { --emblem-x: 100%; }
+.research-art:is([data-art="defense"],[data-art="shield2"],[data-art="shield3"],[data-art="borderArchers"],[data-art="hiddenSupport"],[data-art="castle"]) { --tech-y:33.333%; }
+.research-art:is([data-art="attack"],[data-art="onslaught"],[data-art="unstoppable"],[data-art="counterattack"],[data-art="revenge"],[data-art="stars"]) { --tech-y:66.667%; }
+.research-art:is([data-art="magic"],[data-art="alchemy"],[data-art="freshPrey"],[data-art="magicReserve"],[data-art="recovery"],[data-art="scroll"]) { --tech-y:100%; }
+.research-art:is([data-art="mineExpansion"],[data-art="shield2"],[data-art="onslaught"],[data-art="alchemy"]) { --tech-x:20%; }
+.research-art:is([data-art="teamSpirit"],[data-art="shield3"],[data-art="unstoppable"],[data-art="freshPrey"]) { --tech-x:40%; }
+.research-art:is([data-art="manaReserve"],[data-art="borderArchers"],[data-art="counterattack"],[data-art="magicReserve"]) { --tech-x:60%; }
+.research-art:is([data-art="manaBank"],[data-art="hiddenSupport"],[data-art="revenge"],[data-art="recovery"]) { --tech-x:80%; }
+.research-art:is([data-art="tick"],[data-art="castle"],[data-art="stars"],[data-art="scroll"]) { --tech-x:100%; }

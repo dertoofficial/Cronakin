@@ -1,0 +1,56 @@
+/* This scene is shared by the game and the landing page. Keep the camp on
+   the ledge at (435, 260) in the original 640 × 320 drawing. */
+.dusk, .panorama { position: absolute; pointer-events: none; }
+.dusk { inset: 0; overflow: hidden; z-index: -1; background: #141126; }
+.panorama {
+  top: 50%; right: 0; transform: translateY(-50%);
+  width: 100%; height: 100%; aspect-ratio: 2;
+  image-rendering: pixelated; background: url("../../assets/twilight.webp") center / 100% 100% no-repeat;
+}
+.party { position: absolute; bottom: 18%; left: 50%; width: 39%; aspect-ratio: 5.3; }
+.party::before, .party::after { content: ""; position: absolute; }
+.party::before {
+  inset: -40% 29% -30% 24%;
+  background: radial-gradient(ellipse, #ff7d2954, transparent 68%);
+  animation: camp-light 1.6s steps(3) infinite alternate;
+}
+.party::after {
+  bottom: -7%; left: 39%; width: 17%; aspect-ratio: 1;
+  background: url("../../assets/campfire.png") left / 600% 100% no-repeat;
+  animation: camp-flame .78s steps(6) infinite;
+}
+.portrait {
+  display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated;
+  background: url("../../assets/muster-portraits-v3.png") var(--x) center / 500% 100% no-repeat;
+}
+.hero-unit { position: absolute; width: 18%; bottom: 0; filter: drop-shadow(0 3px 0 #110f22ad); }
+a.hero-unit { pointer-events: auto; }
+.hero-unit .portrait { transform-origin: bottom; animation: camp-breathe 1.55s steps(2) infinite alternate; }
+.hero-unit.bow { left: -2%; bottom: 4%; }
+.hero-unit.sword { left: 12%; bottom: -5%; }
+.hero-unit.potion { left: 26%; bottom: 2%; }
+.hero-unit.miner { left: 53%; bottom: -5%; transform: scaleX(-1); }
+.hero-unit.spear { left: 72%; bottom: 1%; transform: scaleX(-1); }
+.hero-unit:nth-child(2n) .portrait { animation-delay: -.8s; }
+.hero-unit:nth-child(3n) .portrait { animation-delay: -1.55s; }
+a.hero-unit:is(:hover,:focus-visible) .portrait { translate: 0 -8%; filter: brightness(1.18); }
+@keyframes camp-flame { to { background-position: 120% center; } }
+@keyframes camp-breathe { to { transform: scaleY(.95); } }
+@keyframes camp-light { to { opacity: .58; } }
+@media (max-aspect-ratio: 8/5) {
+  .panorama { width: 107%; height: 100%; max-height: 78vw; }
+}
+@media (min-aspect-ratio: 23/10) {
+  .panorama { top: 0; height: 100%; transform: none; }
+}
+@media (max-width: 750px), (max-aspect-ratio: 1/1) {
+  .panorama { width: 174%; right: -2%; top: 0; transform: none; height: auto; max-height: none; }
+  .dusk::after {
+    content: ""; position: absolute; inset: 76vw 0 0;
+    background: linear-gradient(transparent, #141126 11vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .party::after, .party::before, .hero-unit .portrait { animation: none; }
+}
+[data-reduced-motion] .party::after, [data-reduced-motion] .party::before, [data-reduced-motion] .hero-unit .portrait { animation: none; }

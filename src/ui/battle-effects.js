@@ -1,21 +1,26 @@
-import { minerTenure } from '../game/match.js';
+import { assetList, shiftLength, towers } from '../game/infrastructure.js';
 import { thrones } from '../map/board.js';
 import { playSpellArt } from './spell-art.js';
 
 const magnitude = new Intl.NumberFormat('ru', { maximumFractionDigits: 2 });
 const sign = value => (value > 0 ? '+' : '−') + magnitude.format(Math.abs(value));
 
-export function animateBattleChanges(layer, previous, current, earlier, place, makeSprite, reduceMotion) {
+export function animateBattleChanges(layer, previous, current, earlier, place, makeSprite, reduceMotion, shieldLanded = false) {
   if (!previous || previous === current) return;
   const survivors = new Set();
   const action = current.combatCue;
   const newStrike = action && action.seq !== previous.combatCue?.seq;
   let impactDelay = 0;
   // A room may send the same snapshot several times. Animate each action once.
-  if (!reduceMotion && newStrike) {
+  if (!reduceMotion && newStrike && !shieldLanded) {
     const healed = (action.kind === 'heal' || action.kind === 'self')
       ? current.units.filter(unit => unit.hp > (earlier.get(unit.id)?.hp ?? unit.hp))
       : [];
+    if (action.kind === 'heal') {
+      for (const asset of assetList(current)) {
+        if (asset.kind === 'courier' && asset.hp > previous.estates?.[asset.owner]?.courier?.hp) healed.push(asset);
+      }
+    }
     impactDelay = playSpellArt(layer, action, healed);
   }
 
@@ -36,6 +41,19 @@ export function animateBattleChanges(layer, previous, current, earlier, place, m
   }
   if (newStrike && action.counterattack) cue(action.from, 'counter-strike', 'Контратака', impactDelay);
 
+  if (newStrike) {
+    if (action.reflections?.length) cue(action.from, 'shield-upgrade', 'Отражение', impactDelay + 120).classList.add('second-line');
+    if (action.momentum) cue(action.to, 'attack-bonus', 'Штурм +1', impactDelay);
+    if (action.support) cue(action.from, 'attack-bonus', 'Поддержка');
+    if (action.recovery) cue(action.from, 'onslaught', 'Навык готов', impactDelay).classList.add('second-line');
+    if (action.unstoppable) cue(action.from, 'onslaught', 'Ещё действие', impactDelay);
+  }
+  for (const old of assetList(previous)) {
+    const next = current.estates?.[old.owner]?.[old.kind];
+    if (!next && old.kind === 'site' && current.estates?.[old.owner]?.expanded) cue(old, 'recovery', '+3 места');
+    else if (!next || next.hp < old.hp) cue(old, 'damage', next ? sign(next.hp - old.hp) : 'Потеря', impactDelay);
+    else if (next.hp > old.hp) cue(next, 'recovery', sign(next.hp - old.hp) + ' HP', impactDelay);
+  }
   for (const unit of current.units) {
     survivors.add(unit.id);
     const old = earlier.get(unit.id);
@@ -46,14 +64,16 @@ export function animateBattleChanges(layer, previous, current, earlier, place, m
     const leech = delta > 0 && newStrike && action.actorId === unit.id && action.healing > 0;
     if (leech) cue(unit, 'alchemy-recovery', sign(delta) + ' HP', impactDelay);
     else if (delta) cue(unit, delta > 0 ? 'recovery' : 'damage', sign(delta), delta < 0 ? impactDelay : 0);
-    if (unit.shieldLevel === 2 && old.shieldLevel !== 2) {
+    if (unit.inspired && !old.inspired) cue(unit, 'recovery', '+1 ход');
+    if (unit.shieldLevel === 3 && old.shieldLevel !== 3) cue(unit, 'shield-upgrade', 'Щит III');
+    else if (unit.shieldLevel === 2 && old.shieldLevel !== 2) {
       cue(unit, 'shield-upgrade', 'Щит II', impactDelay).classList.toggle('second-line', Boolean(leech));
     } else if (shieldDelta > 0) cue(unit, 'shield-gain', 'Щит I');
     if (unit.onslaughtTargetId != null && unit.onslaughtTargetId !== old.onslaughtTargetId) {
       cue(unit, 'onslaught', 'Натиск', impactDelay).classList.toggle('second-line', Boolean(leech));
     }
     if (shieldDelta < 0) {
-      const effect = cue(unit, 'shield-hit', 'Щит ' + sign(shieldDelta), impactDelay);
+      const effect = cue(unit, 'shield-hit', old.woodenShield && !unit.woodenShield ? 'Щит разбит' : 'Щит ' + sign(shieldDelta), impactDelay);
       effect.classList.toggle('second-line', delta !== 0);
     }
     if (!old.attackBonusTurns && unit.attackBonusTurns > 0) cue(unit, 'attack-bonus', 'Урон +50%');
@@ -64,10 +84,24 @@ export function animateBattleChanges(layer, previous, current, earlier, place, m
   if (!reduceMotion) {
     for (const old of previous.units) {
       if (survivors.has(old.id)) continue;
-      const retired = old.kind === 'miner' && old.worked >= minerTenure - 1 &&
+      const retired = old.kind === 'miner' && old.worked >= shiftLength(old) - 1 &&
         previous.turn !== current.turn && old.owner === current.turn;
-      const effect = cue(old, retired ? 'retreat' : 'defeat', '', retired ? 0 : impactDelay);
-      effect.append(makeSprite(old.kind, old.owner));
+      if (retired) {
+        const walker = document.createElement('span');
+        walker.className = 'returning-miner';
+        const miner = makeSprite(old.kind, old.owner);
+        miner.dataset.motion = 'walk';
+        walker.append(miner);
+        place(walker, old);
+        const start = { left: walker.style.left, top: walker.style.top };
+        place(walker, towers(old.owner)[0]);
+        if (parseFloat(walker.style.left) < parseFloat(start.left)) miner.style.scale = '-1 1';
+        layer.append(walker);
+        const end = { left: walker.style.left, top: walker.style.top };
+        const trip = walker.animate([{ ...start }, { ...end, scale:.85, offset:.89 },
+          { ...end, opacity:0, scale:.28 }], { duration:1450, delay:old.x * 105, easing:'ease-in-out', fill:'both' });
+        trip.onfinish = trip.oncancel = () => walker.remove();
+      } else cue(old, 'defeat', '', impactDelay).append(makeSprite(old.kind, old.owner));
     }
   }
   for (const owner of [0, 1]) {

@@ -17,6 +17,11 @@ const atStep = (from, dx, dy, n) => ({ x: from.x + dx * n, y: from.y + dy * n })
 
 export function planMove(state, index, actor, cell) {
   const range = distance(actor, cell);
+  if (actor.kind === 'guard' && range === 2 && state.weather !== 'wind' &&
+      actor.x === cell.x && cell.y - actor.y === (actor.owner ? 2 : -2)) {
+    const route = [{ x: actor.x, y: (actor.y + cell.y) / 2 }, cell];
+    return route.some(tile => blocked(state, index, actor, tile) || mountain(state, tile)) ? null : { route };
+  }
   const limit = state.weather === 'wind' ? 1 : units[actor.kind].moveRange ?? 1;
   if (actor.usedVault || range < 1 || range > limit ||
       blocked(state, index, actor, cell) || mountain(state, cell)) return null;
@@ -50,8 +55,11 @@ export function vaultPlan(state, index, actor, cell) {
     return { error: 'Выбери третью клетку по прямой.' };
   }
   const route = [1, 2, 3].map(n => atStep(actor, Math.sign(dx), Math.sign(dy), n));
+  // The occupancy index includes both buildings and couriers. The latter
+  // are living units, so a vault may pass over them but cannot land on one.
+  const structure = part => index.ore.has(cellKey(part)) && index.assets.get(cellKey(part))?.kind !== 'courier';
   if (blocked(state, index, actor, cell) || mountain(state, cell) ||
-      mountain(state, route[0]) || route.some(part => wallAt(state, part) || index.ore.has(cellKey(part)))) {
+      mountain(state, route[0]) || route.some(part => wallAt(state, part) || structure(part))) {
     return { error: 'На пути препятствие или нельзя приземлиться.' };
   }
   return { route, motion: 'vault' };
@@ -60,7 +68,9 @@ export function vaultPlan(state, index, actor, cell) {
 // Only the server or local match resolves hidden water. Target previews use public terrain.
 export function resolveMove(state, index, actor, { route, motion }) {
   const cell = route.at(-1);
-  if (motion === 'vault') {
+  if (motion === 'vault' || motion === 'mountain') {
+    // A failed jump returns to the last safe tile, never to the mountain
+    // crossed in midair. Inspect water only after the player commits.
     if (tileAt(state, cell)?.water) return { cell: actor, motion, failed: true };
     return { cell, motion };
   }
@@ -74,6 +84,12 @@ export function resolveMove(state, index, actor, { route, motion }) {
   const dx = water.x - before.x;
   const dy = water.y - before.y;
   if (state.weather === 'wind') return { cell: before, failed: true };
+  // A planned two-step route can turn. Keep the selected shore instead of
+  // extending the first diagonal into an unrelated tile.
+  if (waterIndex === 0 && route.length === 2 && !tileAt(state, cell)?.water) {
+    if (wallAt(state, cell) || hostile(actor, cell)) return { cell: before, failed: true };
+    return { cell, motion: 'bridge' };
+  }
   for (const step of [1, 2]) {
     const landing = atStep(water, dx, dy, step);
     if (blocked(state, index, actor, landing) || wallAt(state, landing) ||

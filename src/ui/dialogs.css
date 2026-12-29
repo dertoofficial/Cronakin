@@ -1,0 +1,105 @@
+/* Shared frame for the court, distinct from the full-screen deck editor. */
+dialog:is(#scale-dialog,#pause-dialog,#settings-dialog,#room-dialog,#tech-dialog,#counter-dialog,#skip-dialog,.royal-sheet) {
+  --gutter: clamp(14px,2.3vw,23px);
+  position: fixed; inset: 0; margin: auto;
+  max-width: calc(100vw - 18px); max-height: calc(100dvh - 18px);
+  padding: var(--gutter);
+  background: var(--court); color: var(--ink);
+  border-radius: 10px; border: 1px solid var(--rivets); border-top: 3px solid #8976ac;
+  box-shadow: inset 0 1px #ffffff0d, 0 4px var(--shadow), 0 18px 55px #09071699;
+  scrollbar-width: thin; scrollbar-color: #75678d var(--court-deep);
+}
+:root[data-panel-contrast] dialog:is(#scale-dialog,#pause-dialog,#settings-dialog,#room-dialog,#tech-dialog,#counter-dialog,#skip-dialog,.royal-sheet) {
+  background: #100e1b; border-color: #a9a1ca;
+}
+dialog:not(#deck-dialog)::backdrop { background: #0b081ad1; }
+dialog:not(#deck-dialog) :is(.panel-head,.room-banner), .royal-sheet header {
+  display: flex; gap: 12px; align-items: center;
+  padding-bottom: calc(.76 * var(--gutter)); margin: 0 0 var(--gutter);
+  border-bottom: 1px solid #51466a;
+}
+dialog:not(#deck-dialog) h2 {
+  margin: 0; color: var(--ink);
+  font: 400 clamp(1.28rem,2.35vw,1.68rem)/1.13 var(--title-type);
+  text-wrap: balance;
+}
+dialog:not(#deck-dialog) :is(header form button,#room-close) { min-width: 40px; min-height: 40px; }
+dialog:not(#deck-dialog) .quiet-button { font-size: .93rem; }
+dialog:not(#deck-dialog) :is(.pause-close,#room-close,#changelog button) {
+  border-radius: 7px; padding: 0; font: 500 1.5rem/1 system-ui,sans-serif;
+}
+dialog:not(#deck-dialog) .dialog-actions { display: flex; gap: 10px; margin-top: 20px; }
+dialog:not(#deck-dialog) .dialog-actions button { flex: 1 0 auto; min-height: 44px; }
+.royal-sheet header form { margin-inline-start: auto; }
+.royal-sheet header .tool-emblem { width: 32px; height: 32px; }
+#royal-confirm,#skip-dialog,#counter-dialog { width: min(30rem,100% - 20px); }
+#confirm-detail,#skip-text { line-height: 1.5; margin-top: 14px; }
+#royal-confirm #confirm-yes { color: #fff8fa; background: #973956; border-color: #dc7185; }
+#royal-confirm #confirm-yes:hover { background: #ab3f62; }
+#counter-title .ui-icon { background: var(--council-sheet) 62.5% center / 900% 100% no-repeat; width: 32px; }
+#counter-kingdom { color: #bdcdff; font-size: .95rem; font-weight: 650; }
+#counter-kingdom[data-owner="1"] { color: #ffb4c4; }
+#counter-pair { color: var(--ink); }
+#counter-preview { color: var(--muted); }
+#counter-status { color: #ffb4b9; }
+
+#changelog { width: min(38rem,100% - 20px); }
+#journal-entries details + details { border-top: 1px solid var(--rivets); }
+#journal-entries summary {
+  display: grid; gap: 6px 8px; grid-template-columns: 1fr auto;
+  padding: 14px 6px; cursor: pointer;
+}
+#journal-entries details:first-child summary { padding-top: 0; }
+#journal-entries summary::after {
+  content: ''; grid-area: 1 / 2 / 3; align-self: center;
+  width: 8px; height: 8px; margin-right: 5px;
+  border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+#journal-entries [open] summary::after { transform: rotate(225deg); }
+#journal-entries summary:hover strong { color: var(--brass); }
+#journal-entries strong, #room-dialog h3 { font: 400 1.12rem/1.25 var(--title-type); }
+#journal-entries small { color: var(--brass); font-weight: 650; }
+#journal-entries ul { margin: 0 0 1rem; padding-left: 1.6rem; }
+#journal-entries li { margin-bottom: .55rem; padding-left: .2rem; color: var(--muted); line-height: 1.45; }
+#journal-entries li::marker { color: #b0a0ca; }
+
+#room-dialog .room-banner { padding-top: 0; min-height: 48px; }
+#room-close { top: calc(var(--gutter) - 3px); right: var(--gutter); }
+#room-dialog .room-input-row input { width: 0; min-height: 44px; color: var(--ink); }
+#room-dialog label { font: 600 .89rem/1.3 system-ui,sans-serif; color: var(--muted); }
+#room-dialog :is(#room-share button,#room-exit) { display: flex; gap: 8px; align-items: center; justify-content: center; }
+#room-share button { min-width: 7.2rem; }
+#room-dialog #room-accept { width: 100%; }
+#room-dialog .room-tag { color: #ffd684; }
+#room-dialog #room-notice:not(.error) { color: #8fe8c5; }
+#room-dialog #room-notice.error { color: #ffacb3; }
+
+/* Nine 32 px symbols, drawn together in tools/draw_council.py. */
+:root { --council-sheet: url('../../assets/council-icons-v1.png'); }
+.council-art {
+  display: inline-block; flex: none; aspect-ratio: 1;
+  background: var(--council-sheet) var(--art-x,0%) center / 900% 100% no-repeat;
+  image-rendering: pixelated; pointer-events: none;
+}
+.council-art[data-art="manaReserve"] { --art-x: 12.5%; }
+.council-art[data-art="shield2"] { --art-x: 25%; }
+.council-art[data-art="borderArchers"] { --art-x: 37.5%; }
+.council-art[data-art="onslaught"] { --art-x: 50%; }
+.council-art[data-art="counterattack"] { --art-x: 62.5%; }
+.council-art[data-art="alchemy"] { --art-x: 75%; }
+.council-art[data-art="magicReserve"] { --art-x: 87.5%; }
+
+@media (max-width: 510px) {
+  dialog:not(#deck-dialog) h2 { font-size: clamp(1.12rem,4.7vw,1.35rem); }
+  #tech-dialog .panel-head { gap: 6px; }
+  #tech-dialog .panel-head button { font-size: .8rem; }
+  #counter-dialog .panel-head { flex-wrap: wrap; }
+  #room-share button { min-width: 0; }
+}
+@media (max-height: 425px) {
+  dialog:not(#deck-dialog) :is(.panel-head,.room-banner), .royal-sheet header { padding-bottom: 8px; margin-bottom: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:not(#deck-dialog) { animation: court-open 165ms ease-out; }
+  @keyframes court-open { from { opacity: 0; translate: 0 8px; } }
+}

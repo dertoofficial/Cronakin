@@ -15,7 +15,7 @@
   transform: translateX(-50%); width: var(--dock-width); height: var(--hand-height);
   display: grid; grid-template-columns: 17.8% minmax(0,1fr); grid-template-rows: 76% 24%;
   border-radius: 10px 10px 5px 5px; color: #fff;
-  background: #342d56;
+  background: #352949;
   box-shadow: inset 0 2px #726493, inset 0 -3px #211f37, 0 2px #161529, 0 0 0 2px #17172d;
   font-family: "Segoe UI",system-ui,sans-serif;
 }
@@ -24,7 +24,7 @@
   grid-area: 1 / 1 / 3 / 2; position: relative; inset: auto;
   display: grid; grid-template-rows: 42% 58%; place-items: center; gap: 0;
   border-radius: 9px 7px 3px 4px;
-  background: #21233d;
+  background: #211a34;
   box-shadow: inset -1px 0 #555679;
 }
 .royal-hand .hand-tools button, .hand-miners {
@@ -70,13 +70,20 @@
 .royal-hand [data-kind="potion"] { --scene: 50%; }
 .royal-hand [data-kind="miner"] { --scene: 75%; }
 .royal-hand [data-kind="spear"] { --scene: 100%; }
+#game-screen .royal-hand .card[data-kind="guard"] .medallion, .royal-hand .miniature[data-kind="guard"],
+#deck-dialog [data-kind="guard"] .card-portrait, #deck-dialog [data-kind="guard"] .guide-stamp,
+#deck-dialog .card-portrait[data-kind="guard"], #deck-dialog [data-entry="guard"] .guide-stage {
+  --portrait-size: cover;
+  background: url("../../assets/guard-fort.png") center / cover no-repeat;
+}
 #game-screen .royal-hand .card::before,
 #game-screen .royal-hand .card::after {
   content: ""; position: absolute; inset: 0; clip-path: var(--shape); background: #1c112e;
   pointer-events: none;
 }
 #game-screen .royal-hand .card::after {
-  inset: .48cqw; background: linear-gradient(135deg,#e5f0ff 5%,#8a97ae 32%,#455275 62%,#acbed5 92%); z-index: 0;
+  inset: .48cqw; background: var(--rim-left); z-index: 0;
+  box-shadow: inset 0 1.4cqw var(--rim-light), inset 0 -1.4cqw var(--rim-base), inset -.6cqw 0 var(--rim-side);
 }
 #game-screen .royal-hand .card .medallion, .royal-hand .miniature {
   image-rendering: pixelated; background: url("../../assets/card-scenes-v1.png") var(--scene) 50% / 500% 100% no-repeat;
@@ -109,7 +116,17 @@
 #game-screen .royal-hand .card.too-expensive .card-price { color: #ffd0cd; }
 #game-screen .royal-hand .card.at-limit .card-price { filter: grayscale(.9); }
 #game-screen .royal-hand .card[aria-pressed="true"] { translate: 0 -1.7cqw; }
-#game-screen .royal-hand .card[aria-pressed="true"]::after { background: #fcfaff; inset: .25cqw; }
+#game-screen .royal-hand .card kbd { display:none; }
+@media (min-width: 920px) and (pointer:fine) {
+  #game-screen:not(.is-training) .royal-hand .card:not(:disabled) kbd {
+    display:grid; place-items:center; position:absolute; top:.35cqw; left:-.55cqw;
+    width:4.4cqw; height:4.4cqw; color:#e1d7f0; background:#231b36; border:1px solid #816c96;
+    border-radius:4px; z-index:2; font: 400 max(10px,2.35cqw)/1 var(--title-type); pointer-events:none;
+  }
+  #game-screen .royal-hand .card:enabled:hover:not([aria-pressed=true]) { translate:0 -.85cqw; }
+}
+#game-screen .royal-hand .card[aria-pressed=true] kbd { color:var(--brass); }
+#game-screen .royal-hand .card[aria-pressed="true"]::after { background: #ffce75; inset: .25cqw; box-shadow: none; }
 #game-screen .royal-hand .card[aria-pressed="true"] .medallion { inset: 1.05cqw; }
 
 #game-screen .royal-hand .mana-bar {
@@ -136,6 +153,10 @@
 #game-screen .royal-hand #mana-track [data-level="current"] {
   background: #c960ce; box-shadow: inset 0 .6cqw #e99bed, inset 0 -.55cqw #9247af;
 }
+#game-screen .royal-hand #mana-track [data-level="cost"] {
+  background: #ffb351; box-shadow: inset 0 .55cqw #ffde91, inset 0 -.55cqw #bf643d;
+}
+#game-screen .royal-hand .mana-meter:has([data-level=cost]) #income { color: #ffce75; }
 #game-screen .royal-hand #mana-track [data-level="next"] { background: #8e4ba9; box-shadow: inset 0 -.5cqw #d392e6; }
 #game-screen .royal-hand .mana-details {
   flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 4px;

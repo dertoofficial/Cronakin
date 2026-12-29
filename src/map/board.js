@@ -34,8 +34,10 @@ export function wallBlocksShot(state, from, to) {
 export const wallPostColumns = Object.freeze([4, 9, 15]);
 export const isWallPost = cell => wallOwner(cell) !== null && wallPostColumns.includes(cell.x);
 
-export function isMine(cell, owner) {
-  return cell.y === (owner === 0 ? 3 : 16) && cell.x >= 0 && cell.x < minesPerKingdom;
+export const workplaceRow = owner => owner === 0 ? 3 : 16;
+export function isMine(cell, owner, expanded = false) {
+  return cell.x >= 0 && cell.x < minesPerKingdom && (cell.y === workplaceRow(owner) ||
+    (expanded && cell.y === (owner === 0 ? 1 : 18)));
 }
 
 export function kingdomOwner({ y }) {
@@ -44,7 +46,7 @@ export function kingdomOwner({ y }) {
   return null;
 }
 
-export function canSummonAt(cell, owner, kind) {
+export function canSummonAt(cell, owner, kind, expanded = false) {
   return inside(cell) && kingdomOwner(cell) === owner && !isHall(cell) &&
-    isMine(cell, owner) === (kind === 'miner');
+    isMine(cell, owner, expanded) === (kind === 'miner');
 }

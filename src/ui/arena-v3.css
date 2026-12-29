@@ -1,13 +1,13 @@
 /* The map stays bright. Its controls share the court palette. */
 #game-screen {
-  --field-blue: #333a59;
+  --field-blue: #342c50;
   --field-ink: var(--court);
-  --field-seam: #5e698a;
+  --field-seam: #74678f;
   --field-paper: var(--ink);
   --hud-border: #505a78;
   --hud-shadow: var(--shadow);
 }
-#game-screen .arena { background: #405b98; }
+#game-screen .arena { background: #344e81; }
 #game-screen .hud-button,
 #game-screen .hud-button:hover,
 #game-screen #tech-open {
@@ -15,7 +15,7 @@
   background: var(--field-blue);
   box-shadow: 0 2px var(--shadow);
 }
-#game-screen #tech-open { background: #444b79; border-color: #6c7bb5; }
+#game-screen #tech-open { background: #47375e; border-color: #897095; }
 #game-screen .hud-button:hover, #game-screen #tech-open:hover { background: var(--button-hover); }
 #game-screen .turn-panel,
 #game-screen .command-box,
@@ -40,28 +40,85 @@
 #game-screen .turn-handoff[data-player="1"] { background: #973d55; border-color: #ff9eae; }
 #game-screen .crest { background: #d6def7; }
 #game-screen .crest i::after { background: #eff2ff; }
-#game-screen .faction { box-shadow: none; background: var(--field-ink); border-color: var(--field-seam); }
+#game-screen .faction {
+  position: relative; background: var(--field-ink); border-color: #241e3a;
+  box-shadow: 0 2px var(--shadow); border-bottom: 4px solid #211d33;
+}
+#game-screen .faction.blue { --team: #87b5ff; }
+#game-screen .faction.red { --team: #ff897d; }
+#game-screen .faction h3 { color: var(--team); }
+#game-screen .faction[data-active=true] { outline-color: var(--team); }
+#game-screen .faction::after {
+  content: ""; position: absolute; inset: auto 4px -3px; height: 4px;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #171326 calc(10% - 1px) 10%),
+    linear-gradient(to right, var(--team) 0 var(--wall-hp), #5b526f var(--wall-hp));
+}
+#game-screen .faction[data-breached=true] p { color:#ffce7a; }
+@media (min-width: 940px) {
+  #game-screen .arena-head { top: var(--edge); left: 50%; right: auto; transform: translateX(-50%); pointer-events: none; }
+  #game-screen .arena-head .factions {
+    display: grid; grid-template-columns: 1fr 37px 1fr; align-items:center;
+    max-width: none; gap: 0; padding: 0 5px; border-radius: 9px; background: #211c36;
+    box-shadow: 0 3px #120f21;
+  }
+  #game-screen .factions::before {
+    content:""; grid-column: 2; grid-row: 1; width: 33px; aspect-ratio: 1.08; margin:auto;
+    background: url("../../assets/throne-crown-v1.png") center / contain no-repeat; image-rendering:pixelated;
+  }
+  #game-screen .faction {
+    grid-row:1; width:100%; min-width: 114px; gap: 8px; padding: 6px 8px 6px; border:0; border-bottom: 8px solid #211c36;
+    outline:none; box-shadow:none; justify-content: center;
+  }
+  #game-screen .faction.blue { grid-column:1; }
+  #game-screen .faction.red { grid-column:3; flex-direction: row-reverse; text-align: right; }
+  #game-screen .faction::after { inset:auto 7px -4px; height:5px; }
+  #game-screen .faction.red::after { transform:scaleX(-1); }
+  #game-screen .faction-dot {
+    flex-basis:18px; height: 24px; background: var(--team);
+    clip-path:polygon(0 0,25% 0,25% 15%,40% 15%,40% 0,60% 0,60% 15%,75% 15%,75% 0,100% 0,100% 70%,50% 100%,0 70%);
+  }
+  #game-screen .faction[data-active=true] .faction-dot::after {
+    content:""; display:block; width: 4px; height:7px; background:#302142; margin:9px auto;
+  }
+}
+@media (min-width: 940px) and (max-width:1120px) {
+  #game-screen .arena-head .factions { grid-template-columns: auto 30px auto; }
+  #game-screen .faction { min-width:100px; }
+  #game-screen .faction-dot { display:none; }
+}
 #game-screen .turn-panel[data-player="1"] { border-left-color: #ff8297; }
 #game-screen .turn-panel[data-player="0"] { border-left-color: #91acff; }
 #game-screen #fold-inspector, #game-screen #skills button { background: var(--button); color: var(--ink); }
 #game-screen #skills button[aria-pressed="true"] { background: var(--royal); border-color: var(--primary-edge); }
 #game-screen .arena-footer { background: #222536eb; }
 
-/* A flag means the unit can receive an order. A star marks an ability only. */
+#turn-clock, #counter-clock { color: #e8edff; font-weight: 800; font-variant-numeric: tabular-nums; }
+#turn-clock.urgent { color: #ffa59b; }
+#game-screen .panel-head:has(#turn-clock:not([hidden])) { flex-wrap: wrap; }
+.room-duration { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#room-duration { padding: 6px 10px; border: 1px solid #736aa4; border-radius: 8px; background: #322b54; color: #fff; font: inherit; }
+
+/* A pool of light marks a ready fighter. A star marks an ability only. */
 #game-screen .piece:not(.on-wall, .wall-ascent, .wall-descent) {
   background: radial-gradient(ellipse 36% 11% at 50% 84%, var(--fill) 0 72%, #17223680 80%, transparent 94%);
 }
 #game-screen .piece.ready:not(.selected)::before {
-  inset: auto auto 12% 1%; width: 21%; height: 23%; min-width: 6px; min-height: 8px;
-  border: 0; border-radius: 0; background: #f7f6ff; box-shadow: none;
-  clip-path: polygon(0 0,100% 0,78% 30%,100% 58%,20% 58%,20% 100%,0 100%);
+  inset: auto 9% 5%; width: 82%; height: 23%; transform: none;
+  border: 1.5px solid #fff; border-bottom-width: 2px; border-radius: 50%;
+  background: #e1f8ff6b; box-shadow: 0 0 0 1px #274f74a8, 0 0 6px #e3fbff;
+}
+@keyframes order-light { from { opacity: .76; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  #game-screen .piece.ready:not(.selected,.skill-only)::before {
+    animation: order-light 1.15s ease-in-out infinite alternate;
+  }
 }
 #game-screen .piece.ready.skill-only:not(.selected)::before {
-  background: #ffe385;
+  inset: auto auto 12% 1%; border: 0; background: #ffe385; box-shadow: none;
   width: 26%; height: 26%; min-width: 9px; min-height: 9px;
   clip-path: polygon(50% 0,64% 34%,100% 50%,64% 66%,50% 100%,36% 66%,0 50%,36% 34%);
 }
-#game-screen .piece.ready:not(.selected) .sprite:not([data-motion]) { filter: none; }
+#game-screen .piece.ready:not(.selected) .sprite:not([data-motion]) { filter: drop-shadow(0 -1px 0 #ffffffd9) drop-shadow(0 0 2px #e0faffaa); }
 #game-screen .piece.friendly.spent .sprite:not([data-motion]) { opacity: .72; filter: saturate(.35); }
 #game-screen .piece.selected::before { border-color: #e1e9ff; box-shadow: none; }
 
@@ -72,8 +129,14 @@
   border: 1px solid var(--field-seam); border-radius: 7px; color: var(--field-paper);
   background: var(--field-blue); box-shadow: 0 2px var(--shadow);
 }
-#game-screen #end[data-ready="true"]:enabled { border-color: #91a9ff; background: var(--royal); }
-#game-screen #end[data-ready="true"]:enabled .ui-icon { filter: brightness(1.45) saturate(.25); }
+#game-screen #end[data-ready="true"]:enabled {
+  background: var(--brass); border-color: #ffe09a; color: #2c1822;
+  box-shadow: inset 0 2px #ffdc83, inset 0 -4px #c77732, 0 3px #241527;
+}
+#game-screen #end[data-ready="true"]:enabled .ui-icon { filter: brightness(.21); }
+#game-screen #end .end-details strong { font: 400 1.02em var(--title-type); }
+#game-screen #end:enabled:hover { filter: brightness(1.12); }
+#game-screen #end:enabled:active { translate: 0 2px; }
 #game-screen #end .end-details { display: inline; font: 600 .86rem/1.1 system-ui,sans-serif; }
 #game-screen #end-tip:not([hidden]) {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
@@ -99,7 +162,7 @@
   #game-screen .turn-progress, #game-screen #action-status, #game-screen .faction p,
   #game-screen #skills button { font-size: .8125rem; }
   #game-screen #message, #game-screen .faction h3 { font-size: .875rem; }
-  #game-screen #end[data-ready="true"] .end-details[data-remaining]:not([data-remaining=""])::after { color: white; }
+  #game-screen #end[data-ready="true"] .end-details[data-remaining]:not([data-remaining=""])::after { color: #482830; }
   #game-screen .factions { max-width: 305px; }
   #game-screen .fighter-stats dt, #game-screen .fighter-class, #game-screen #cancel { font-size: .8rem; }
   #game-screen .fighter-stats dd { font-size: .9rem; }

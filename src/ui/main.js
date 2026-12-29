@@ -1,13 +1,19 @@
+import { assetAt, assetDescription, barracksAt, capacity, estate, miningPaused } from '../game/infrastructure.js';
+import { visibleBarracks } from './barracks.js';
+import { dealCards } from './deck-motion.js';
+import { setupEstates, estateTargets, orderHint } from './estates.js';
+import { confirmChoice } from './confirm.js';
+import { loadLocalMatch, saveLocalMatch } from './local-save.js';
 import { canBreachWall, units } from '../data/units.js';
 import { profiles } from '../data/profiles.js';
 import { createStatIcon } from './stat-icons.js';
-import { abilities } from '../game/abilities.js';
+import { abilities, abilityCooldown } from '../game/abilities.js';
 import {
-  applyCommand, unitActionKind, canChooseDeck, canUseUnits, counterattackPreview, createMatch, deckFor, listBoardTargets,
+  applyCommand, contestedSummon, unitActionKind, canChooseDeck, canUseUnits, counterattackPreview, createMatch, deckFor, listBoardTargets,
   lastRound, minerCount, roundNumber, skippedAction, unitAt,
 } from '../game/match.js';
 import {
-  cellKey as keyOf, distance, inside, isHall, isMine, isWallPost, kingdomOwner, minesPerKingdom, size, thrones, wallOwner,
+  cellKey as keyOf, distance, inside, isHall, isMine, isWallPost, kingdomOwner, size, thrones, wallOwner,
 } from '../map/board.js';
 import { paintMap, project, setMapPerspective, unproject, view, viewCell, wallDeckHeight } from './map-art.js';
 import { drawBoardGuide } from './board-guide.js';
@@ -19,12 +25,15 @@ import { initDeckEditor, savedLocalDeck } from './deck-editor.js';
 import { createTutorialMatch, tutorialPrompt, tutorialTargets } from '../game/tutorial.js';
 import { terrainNames, visibleTerrain } from '../map/terrain.js';
 import { initCardDrag } from './card-drag.js';
+import { playSpellArt } from './spell-art.js';
+import { recruitmentCost, overtimeLimit } from '../game/siege.js';
 import { animateBattleChanges } from './battle-effects.js';
 import { forecastFor, points, showFighterStats, unitCondition } from './combat-info.js';
 import { attackDamage } from '../game/combat.js';
 import { setupMatchResult } from './match-result.js';
 import { createCardPortrait, unitIcon } from './card-portrait.js';
 import { setupManaBar } from './mana-bar.js';
+import { setupHonours } from './honours.js';
 import { setupTutorialLayout } from './tutorial-layout.js';
 import { describeTurn, siegeNotice } from './turn-guide.js';
 import { setupMapCamera } from './map-camera.js';
@@ -35,6 +44,7 @@ import { playSound } from './sound.js';
 const board = document.querySelector('#board');
 const startScreen = document.querySelector('#start-screen');
 const staticDemo = document.documentElement.hasAttribute('data-static-demo');
+const updateHonours = staticDemo ? null : setupHonours();
 const gameScreen = document.querySelector('#game-screen');
 const startPlay = document.querySelector('#start-play');
 const startPlayLabel = document.querySelector('#start-play-label');
@@ -42,6 +52,7 @@ const arenaTitle = document.querySelector('#arena-title');
 const objects = document.querySelector('#map-objects');
 const effects = document.querySelector('#map-effects');
 const landscape = document.querySelector('#landscape');
+const wallFront = document.querySelector('#wall-front');
 const boardGuide = document.querySelector('#board-guide');
 const viewport = document.querySelector('#map-viewport');
 const mapSurface = landscape.parentElement;
@@ -148,14 +159,20 @@ const roles = {
   potion: 'Зелья и лечение',
   miner: '+1 мана за ход',
   spear: 'Укол в упор · бросок на 2 клетки',
+  guard: 'Щит 4 HP · после поломки выпад на 2 клетки',
 };
 const markers = { summon: 'Призвать', move: 'Перейти', attack: 'Атаковать', splash: 'Бросить зелье',
   climb: 'Занять пост', vault: 'Перепрыгнуть' };
-let match = createLocalMatch();
+const startNew = document.querySelector('#start-new');
+const startStatus = document.querySelector('#start-status');
+const startIntro = startStatus.textContent;
+let match = staticDemo ? null : loadLocalMatch();
+let localStarted = match !== null;
+let persisted = localStarted;
+match ??= createLocalMatch();
 let localMatch = match;
 let room = null;
 let onlineBusy = false;
-let localStarted = false;
 let training = null;
 let selected = null;
 let summon = null;
@@ -167,6 +184,7 @@ let targets = new Map();
 let guideHasImpact = false;
 let drawnUnits = new Map();
 let drawnMatch = null;
+let shieldFlight = null;
 let shownCards = '';
 const reducedMotion = motionPreference;
 const { center: centerMap, zoom: setZoom, resetOverview, updatePan } = setupMapCamera({
@@ -189,11 +207,23 @@ const renderMatchResult = setupMatchResult({
   replay: () => startPlay.click(),
 });
 const deckEditor = initDeckEditor({
-  getContext: () => ({ owner: room?.player ?? match.turn, online: Boolean(room) }),
+  getContext: () => ({ owner: room?.player ?? match.turn, online: Boolean(room), research: match.research?.[room?.player ?? match.turn] ?? [] }),
   getDeck: editorDeck,
   save: send,
 });
 
+const holdings = setupEstates({
+  context: () => ({
+    match, owner: room?.player ?? match.turn, canAct: canPlay(),
+    visible: !training && !gameScreen.hidden && match.winner === null && !staticDemo,
+  }),
+  send, layer: objects, place, motion: reducedMotion,
+  choose(mode) {
+    selected = summon = note = null;
+    targetMode = mode;
+    render();
+  },
+});
 const refreshResearch = setupResearch({
   getState: () => ({
     match, owner: room?.player ?? match.turn, canBuy: !training && canPlay(),
@@ -220,8 +250,12 @@ function showMatch() {
   gameScreen.classList.toggle('is-training', Boolean(training));
   startScreen.hidden = true;
   gameScreen.hidden = false;
-  if (!room && !training) localStarted = true;
+  if (!room && !training) {
+    localStarted = true;
+    persisted = saveLocalMatch(match);
+  }
   render();
+  if (!training && match.winner === null) dealCards([...cards.querySelectorAll('.card:not([hidden])')]);
   updatePan();
   arenaTitle.focus({ preventScroll: true });
 }
@@ -243,6 +277,15 @@ function showStart() {
   startPlay.focus({ preventScroll: true });
 }
 
+startNew.addEventListener('click', async () => {
+  if (startNew.hidden || room || staticDemo) return;
+  const previous = match;
+  if (await confirmChoice({ title: 'Начать новый матч?', detail: 'Текущая партия на одном экране будет заменена. Вернуться к ней не получится.', accept: 'Начать заново', icon: 'flag' })
+      && !room && match === previous && gameScreen.hidden) {
+    localStarted = false;
+    startPlay.click();
+  }
+});
 startPlay.addEventListener('click', () => {
   if (staticDemo) {
     showTutorial();
@@ -341,7 +384,9 @@ for (const [kind, spec] of Object.entries(units)) {
   role.className = 'card-role';
   role.textContent = roles[kind] + ' · ' + spec.hp + ' HP';
   text.append(name, role);
-  button.append(medallion, text, price);
+  const keycap = document.createElement('kbd');
+  keycap.setAttribute('aria-hidden', 'true');
+  button.append(medallion, text, price, keycap);
   button.addEventListener('click', () => selectCard(kind));
   cards.append(button);
   cardButtons.set(kind, button);
@@ -575,6 +620,7 @@ board.addEventListener('focusout', () => showBoardPreview(null));
 
 function showBoardPreview(cell) {
   const action = cell && !viewport.classList.contains('panning') && targets.get(keyOf(cell));
+  holdings.preview(action?.command?.order === 'barracks' ? action.command.cell : null, match.turn);
   boardPreview.hidden = !action;
   const forecast = forecastFor(action);
   attackPreview.hidden = !forecast;
@@ -588,7 +634,10 @@ function showBoardPreview(cell) {
     }
     previewSprite.hidden = !kind;
     boardPreview.dataset.action = action.marker;
-    previewLabel.textContent = action.wall != null ? 'Стена −' + points(action.damage) + ' HP'
+    previewLabel.textContent = action.garrison ? 'В укрытие'
+      : action.disrupt ? 'Сорвать стройку'
+      : action.command.type === 'estate' ? ({ bank: 'Манобанк', barracks: 'Казарма', deploy: 'Вывести' })[action.command.order]
+      : action.wall != null ? 'Стена −' + points(action.damage) + ' HP'
       : action.marker !== 'attack' ? markers[action.marker]
       : action.shieldDamage > 0 && !action.damage ? 'Щит −' + points(action.shieldDamage)
       : '−' + points(action.damage) + ' HP';
@@ -616,7 +665,7 @@ function clearSelection() {
 }
 
 function canPlay() {
-  return match.winner === null && !match.pendingCounterattack && (!room ||
+  return !shieldFlight && match.winner === null && !match.pendingCounterattack && (!room ||
     (room.connected && room.ready && match.turn === room.player && !onlineBusy));
 }
 
@@ -722,11 +771,17 @@ function editorDeck(owner) {
 }
 
 async function send(command, owner = match.turn) {
+  const record = window.kingdomWindow?.record;
+  const before = match;
+  const mode = training ? 'training' : room ? 'online' : 'local';
   const deckChange = command.type === 'deck';
+  const reserve = command.type === 'summon' && barracksAt(match, owner, command.cell);
+  if (shieldFlight) return { ok: false, message: 'Щит ещё в полёте.' };
   const allowed = command.type === 'counterattack' ? canAnswerCounterattack()
     : command.type === 'surrender' ? getSurrenderSide() === owner
     : deckChange ? editorDeck(room?.player ?? owner).editable : canPlay();
   if (!allowed) {
+    record?.(command.type, roundNumber(before), 'rejected', mode, 'invalid');
     return { ok: false, message: 'Действие сейчас недоступно.' };
   }
   let result;
@@ -736,18 +791,30 @@ async function send(command, owner = match.turn) {
     result = await roomClient.send(command);
     onlineBusy = false;
     if (!result) {
+      record?.(command.type, roundNumber(before), 'error', mode, 'connection');
       render();
       return { ok: false, message: 'Комната изменилась. Попробуй ещё раз.' };
     }
   } else {
     result = applyCommand(match, command, owner);
   }
+  record?.(command.type, roundNumber(before), result.ok ? 'ok' : 'rejected', mode, result.ok ? null : 'invalid');
   if (!result.ok) {
     if (!deckChange) note = { text: result.message, error: true };
     render();
     return result;
   }
   if (result.state) match = result.state;
+  if (record) {
+    if (before.walls.some((hp, i) => hp > 0 && !match.walls[i])) record('breach', roundNumber(before), 'ok', mode);
+    if (before.winner === null && match.winner !== null) {
+      record('finish', roundNumber(before), ['blue', 'red'][match.winner] ?? 'draw', mode);
+    }
+  }
+  if (!room && !training && localStarted) {
+    localMatch = match;
+    persisted = saveLocalMatch(match);
+  }
   if (['summon', 'attack', 'ability'].includes(command.type)) playSound(command.type);
   if (training && command.type === 'summon') training.summoned = true;
   if (training && command.type === 'end' && match.winner === null) {
@@ -756,7 +823,12 @@ async function send(command, owner = match.turn) {
   }
   targetMode = null;
   note = match.lastEvent ? { text: match.lastEvent } : null;
-  if (command.type === 'end' || (deckChange && owner === match.turn)) {
+  if (reserve) {
+    selected = summon = null;
+    note = { text: units[command.kind].name + ' в укрытии. Гарнизон виден только тебе.' };
+  } else if (command.type === 'estate' && command.order === 'barracks') {
+    note = { text: 'Казарма готова. Перетащи в неё карту или нажми на настил для призыва.' };
+  } else if (command.type === 'end' || (deckChange && owner === match.turn)) {
     selected = null;
     summon = null;
   } else if (command.type === 'summon' && canPlay()) {
@@ -771,6 +843,20 @@ function interact(cell, inspectOnly = false) {
   const target = unitAt(match, cell);
   const canAct = canPlay();
   const action = canAct && targets.get(keyOf(cell));
+  if (!target && !action && !targetMode && !summon && selected == null && !training && !inspectOnly) {
+    const owner = room?.player ?? match.turn;
+    const asset = assetAt(match, cell);
+    const tower = barracksAt(match, owner, cell);
+    if (asset?.owner === owner || tower) {
+      holdings.open(tower);
+      return;
+    }
+    if (asset) {
+      note = { text: assetDescription(asset) };
+      render();
+      return;
+    }
+  }
   if (target && (inspectOnly || !canAct || (!targetMode && (target.owner === match.turn || !action && !summon)))) {
     if (training && !training.summoned) return;
     selected = selected === target.id ? null : target.id;
@@ -795,11 +881,15 @@ function interact(cell, inspectOnly = false) {
 }
 
 function invalidTargetHint(cell, target) {
+  if (targetMode?.order) return orderHint(targetMode);
   if (targetMode === 'climb') return 'Выбери подсвеченный пост на своей стене.';
   if (targetMode === 'splash') return 'Зелье можно бросить только на отмеченное место рядом с алхимиком.';
   if (targetMode === 'vault') return 'Выбери подсвеченную третью клетку по прямой.';
+  if (targetMode === 'shieldThrow') return 'Бросок возможен только во врага на расстоянии 1–2 клетки.';
   if (summon) {
-    if (match.mana[match.turn] < units[summon].cost || targets.size === 0) return getHint();
+    if (barracksAt(match, match.turn, cell)?.reserve.length >= 2) return 'В казарме уже два бойца. Выбери другое место.';
+    if (match.mana[match.turn] < recruitmentCost(match, summon) || targets.size === 0) return getHint();
+    if (summon !== 'miner' && contestedSummon(match, match.turn, cell)) return 'Идёт осада. Отступи на клетку от захватчика, чтобы призвать бойца.';
     if (isHall(cell)) return 'В тронном зале призывать нельзя. Выбери клетку внутри контура.';
     return 'Выбери свободную клетку внутри контура за своей стеной.';
   }
@@ -808,7 +898,7 @@ function invalidTargetHint(cell, target) {
   const wall = wallOwner(cell);
   if (wall === 1 - match.turn && match.walls[wall] > 0) {
     return canBreachWall(actor?.kind) ? 'Выбери подсвеченный участок стены в пределах дальности атаки.'
-      : 'Стену можно разбить мечом, копьём или стрелой.';
+      : 'Стену могут повредить мечник, копьеносец, лучник и Страж.';
   }
   if (match.ore.some(deposit => distance(deposit, cell) === 0)) {
     return 'Руда занимает это место. Поставь шахтёра на площадку с киркой, чтобы получать ману.';
@@ -818,22 +908,28 @@ function invalidTargetHint(cell, target) {
 }
 
 function getHint(actor) {
+  if (targetMode?.order) return orderHint(targetMode);
   if (match.winner !== null) return resultSummary();
   if (room && !canPlay()) return roomHint();
   if (match.pendingCounterattack) return 'Защитник выбирает, ответить ли на удар.';
   if (targetMode === 'climb') return 'Нажми на подсвеченный пост. Подъём использует действие лучника.';
   if (targetMode === 'splash') return 'Укажи центр броска. Зелье попадёт по врагам на этой и соседних позициях.';
   if (targetMode === 'vault') return 'Выбери клетку приземления. Если действие ещё доступно, после прыжка можно атаковать.';
+  if (targetMode === 'shieldThrow') return 'Выбери врага в радиусе двух клеток. Бросок расходует действие.';
   if (summon) {
-    if (summon === 'miner' && minerCount(match, match.turn) >= minesPerKingdom) {
-      return 'Все ' + minesPerKingdom + ' шахтёра уже работают. Нового можно призвать, когда освободится шахта.';
+    if (summon === 'miner' && miningPaused(match, match.turn)) return 'На шахте стройка. Срок работы шахтёров заморожен.';
+    if (summon === 'miner' && minerCount(match, match.turn) >= capacity(match, match.turn)) {
+      return 'Все рабочие места заняты. Дождись окончания смены.';
     }
-    if (match.mana[match.turn] < units[summon].cost) return 'Для этого юнита не хватает маны. Выбери другую карточку.';
+    if (!Number.isFinite(recruitmentCost(match, summon))) return 'В этом ходу уже призваны два бойца.';
+    if (match.mana[match.turn] < recruitmentCost(match, summon)) return 'Для этого юнита не хватает маны. Выбери другую карточку.';
     if (targets.size === 0) return 'Все места для этого юнита заняты. Выбери другую карточку или освободи место.';
     return summon === 'miner' ? 'Выбери обведённую площадку с киркой.'
+      : [...targets.values()].some(a => a.garrison) ? 'Зелёный контур — призыв на поле. Золотой — спрятать бойца в казарме.'
       : 'Нажми на зелёную зону или перетащи туда карту.';
   }
   if (units[actor?.kind]?.passive) {
+    if (miningPaused(match, actor.owner)) return 'На шахте идёт стройка. Шахтёр отдыхает и сохранит оставшиеся смены.';
     const amount = minerYield(match, actor.owner);
     return 'В начале твоего хода этот шахтёр приносит ' + (amount === 1 ? '1 ману.' : '2 маны.');
   }
@@ -850,13 +946,18 @@ function getHint(actor) {
         : 'Рядом стрелковый пост. Выбери «На стену» для подъёма или клетку для обычного шага.';
     }
     if (targets.size === 0) return 'У этого бойца нет доступных шагов или целей. Выбери другого или заверши ход.';
+    if (actor.kind === 'guard') return !actor.woodenShield
+      ? 'Страж бьёт вблизи или делает выпад на две клетки по прямой. Для выпада нужен свободный путь.'
+      : match.weather === 'wind' ? 'Ветер мешает отступить на две клетки. Можно шагнуть на одну.'
+      : 'Страж бьёт щитом вблизи и может отступить на две клетки к своей крепости.';
     return 'Светлый контур — шаг. Красный — атака.';
   }
-  if (readyFighters().size) return 'Выбери бойца с белым флажком, чтобы шагнуть или атаковать.';
+  if (readyFighters().size) return 'Выбери бойца со светящимся кругом, чтобы шагнуть или атаковать.';
   return 'Выбери карту внизу или передай ход.';
 }
 
 function actionTitle(actor) {
+  if (targetMode?.order) return { bank: 'Где поставить банк?', barracks: 'Выбери башню', deploy: 'Выход гарнизона' }[targetMode.order];
   if (match.winner !== null) return 'Матч окончен';
   if (room?.expired) return 'Комната закрыта';
   if (room && !room.connected) return 'Связь прервалась';
@@ -866,6 +967,7 @@ function actionTitle(actor) {
   if (targetMode === 'climb') return 'Какой пост занять?';
   if (targetMode === 'splash') return 'Куда бросить зелье?';
   if (targetMode === 'vault') return 'Куда перепрыгнуть?';
+  if (targetMode === 'shieldThrow') return 'В кого бросить щит?';
   if (summon) return 'Призыв: ' + units[summon].name;
   if (actor?.kind === 'miner') return 'Шахтёр работает';
   if (actor?.onslaughtTargetId != null && targets.size) return 'Натиск · повторный удар';
@@ -922,6 +1024,7 @@ function updatePiece(position, unit, action, scale) {
       unit.id === selected ? 'selected' : '',
       unit.owner === match.turn && canPlay() ? 'friendly' : '',
       passive ? 'passive' : '',
+      passive && miningPaused(match, unit.owner) ? 'resting' : '',
       ready ? 'ready' : '',
       ready && skillOnlyIds.has(unit.id) ? 'skill-only' : '',
       unit.spent && unit.owner === match.turn && canPlay() ? 'spent' : '',
@@ -930,6 +1033,10 @@ function updatePiece(position, unit, action, scale) {
     position.health.style.setProperty('--health', unit.hp / units[unit.kind].hp);
     position.health.dataset.full = unit.hp === units[unit.kind].hp;
     const last = drawnUnits.get(unit.id);
+    if (unit.kind === 'guard') {
+      position.piece.firstElementChild.dataset.broken = String(!unit.woodenShield);
+      position.piece.classList.toggle('wooden-shield', !!unit.woodenShield);
+    }
     if (scale === 0) return;
     if (!last) {
       if (drawnMatch && drawnMatch !== match) {
@@ -966,25 +1073,59 @@ function updatePiece(position, unit, action, scale) {
     } else if (changedHeight) {
       animateSprite(sprite, 'walk');
     } else if (cue || (unit.kind === 'miner' && unit.worked > last.worked)) {
-      if (unit.kind !== 'spear') animateSprite(sprite, 'attack');
+      if (unit.kind === 'guard') {
+        if (cue.kind !== 'shieldThrow') animateSprite(sprite, cue.kind, cue);
+        if (cue.kind === 'lunge' || cue.kind === 'bash') {
+          const [x, y] = project(cue.from.x, cue.from.y);
+          const [tx, ty] = project(cue.to.x, cue.to.y);
+          const reach = (cue.kind === 'bash' ? .27 : distance(cue.from, cue.to) === 1 ? .45 : .68) *
+            objects.clientWidth / view.width;
+          sprite.animate([
+            {translate:'0 0'}, {translate:'0 0',offset:.2},
+            {translate:(tx-x)*reach+'px '+(ty-y)*reach+'px',offset:.51},
+            {translate:'0 0'},
+          ], {duration:440,easing:'ease-in-out'});
+        }
+      }
+      else if (unit.kind !== 'spear') animateSprite(sprite, 'attack');
       else if (cue?.kind === 'spear') animateSprite(sprite, distance(cue.from, cue.to) > 1 ? 'throw' : 'thrust', cue);
     }
   }
 }
 
 
+let fallenKey = '';
+function drawHelmets() {
+  const helmets = match.helmets ?? [];
+  const key = helmets.map(cell => keyOf(viewCell(cell))).join(',');
+  if (key === fallenKey) return;
+  fallenKey = key;
+  objects.querySelectorAll('.fallen-helm').forEach(item => item.remove());
+  for (const cell of helmets) {
+    const item = document.createElement('span');
+    item.className = 'fallen-helm';
+    item.setAttribute('aria-hidden', 'true');
+    place(item, cell);
+    objects.prepend(item);
+  }
+}
+
 function drawTerrain(postOwners) {
   if (gameScreen.hidden) return;
+  drawHelmets();
+  const expanded = [0, 1].map(owner => Boolean(estate(match, owner).expanded));
+  const occupied = match.winner === null ? visibleBarracks(match, room?.player ?? match.turn) : [];
   const key = (match.terrain ? room?.code ?? match.seed : 'fixed') + ':' +
-    match.walls.map(hp => hp > 0).join() + ':' + match.ore.map(keyOf).join() + ':' + postOwners.join();
+    match.walls.map(hp => hp > 0).join() + ':' + match.ore.map(keyOf).join() + ':' + postOwners.join() + ':' + expanded.join() + ':' + occupied.map(keyOf).join();
   if (key === terrainKey) return;
-  paintMap(landscape, match.walls, match.ore, match.terrain && visibleTerrain(match.terrain), postOwners);
+  paintMap(landscape, match.walls, match.ore, match.terrain && visibleTerrain(match.terrain), postOwners, expanded, occupied, wallFront);
   terrainKey = key;
 }
 
 function resultSummary() {
   if (match.resultReason === 'surrender') return 'Соперник сдался.';
-  if (match.resultReason === 'round-limit') return match.winner === 'draw' ? 'Равный счёт после 40 раундов.' : 'Победа по итогам осады.';
+  if (match.resultReason === 'timeout') return 'Соперник пропустил три хода подряд.';
+  if (match.resultReason === 'round-limit') return match.winner === 'draw' ? 'Равный счёт по контролю поля.' : 'Победа по итогам осады.';
   return 'Трон удержан три хода.';
 }
 
@@ -998,7 +1139,36 @@ function announceTurn(player) {
   handoffTimer = setTimeout(() => { handoff.hidden = true; }, 1750);
 }
 
-function render() {
+// The server resolves the strike immediately. Keep the previous board visible
+// until the disc reaches the target, including for repeated room snapshots.
+function render(landed = null) {
+  const cue = match.combatCue;
+  if (shieldFlight) {
+    if (!gameScreen.hidden && shieldFlight.previous === drawnMatch && cue?.seq === shieldFlight.seq) return;
+    clearTimeout(shieldFlight.timer);
+    shieldFlight = null;
+  }
+  const shieldLanded = landed === cue && cue?.kind === 'shieldThrow';
+  if (!shieldLanded && drawnMatch && !gameScreen.hidden && !reducedMotion.matches &&
+      cue?.kind === 'shieldThrow' && cue.seq !== drawnMatch.combatCue?.seq) {
+    const sprite = cells[keyOf(cue.from)].piece?.firstElementChild;
+    if (sprite) {
+      const flight = { previous: drawnMatch, seq: cue.seq };
+      const impact = () => {
+        if (flight !== shieldFlight) return;
+        clearTimeout(flight.timer);
+        shieldFlight = null;
+        render(match.combatCue);
+      };
+      const delay = playSpellArt(effects, cue, [], impact);
+      if (delay) {
+        shieldFlight = flight;
+        animateSprite(sprite, cue.kind, cue);
+        flight.timer = setTimeout(impact, delay + 100);
+        return;
+      }
+    }
+  }
   if (techDialog.open) refreshResearch();
   const finished = match.winner !== null;
   const player = match.turn;
@@ -1006,6 +1176,13 @@ function render() {
   const deck = deckFor(match, resourceOwner);
   const canAct = canPlay();
   const newTurn = drawnMatch && drawnMatch !== match && drawnMatch.turnNumber !== match.turnNumber;
+  if (!startScreen.hidden) {
+    startNew.hidden = Boolean(room || staticDemo || !localStarted || finished);
+    startStatus.textContent = startNew.hidden ? startIntro
+      : 'Раунд ' + roundNumber(match) + ' · ' + (match.pendingCounterattack
+        ? 'Ответный удар · ' + playerNames[match.pendingCounterattack.owner]
+        : player === 0 ? 'Ход синих' : 'Ход красных') + (persisted ? '' : ' · Только до закрытия игры');
+  }
   startPlayLabel.textContent = staticDemo ? 'Пройти обучение' : room ? 'К полю боя'
     : finished ? 'Новый матч' : localStarted ? 'Продолжить матч' : 'Играть на одном экране';
   const inspected = match.units.find(unit => unit.id === selected);
@@ -1044,9 +1221,10 @@ function render() {
   turnPanel.dataset.player = finished ? match.winner : player;
   if (!gameScreen.hidden && !finished && !training && newTurn) announceTurn(player);
   if (finished || training || gameScreen.hidden) handoff.hidden = true;
-  renderMana(match, resourceOwner);
-  roundLabel.textContent = 'Раунд ' + roundNumber(match) + ' / ' + lastRound;
-  turnNumber.textContent = 'Ход ' + match.turnNumber + ' / ' + lastRound * 2;
+  renderMana(match, resourceOwner, summon && Number.isFinite(recruitmentCost(match, summon)) ? recruitmentCost(match, summon) : 0);
+  const limit = roundNumber(match) > lastRound ? overtimeLimit : lastRound;
+  roundLabel.textContent = 'Раунд ' + roundNumber(match) + ' / ' + limit;
+  turnNumber.textContent = 'Ход ' + match.turnNumber + ' / ' + limit * 2;
   actionStatus.textContent = finished ? resultSummary()
     : match.pendingCounterattack ? playerNames[match.pendingCounterattack.owner] + ' решают, ответить ли'
     : room && !canAct ? (!room.connected ? 'Нет связи с сервером'
@@ -1060,11 +1238,14 @@ function render() {
   factionStats.forEach((element, owner) => {
     const progress = match.holds[1 - owner];
     const capture = match.holds[owner];
-    element.textContent = 'Стена ' + match.walls[owner] + '/10' +
+    const faction = element.closest('.faction');
+    faction.style.setProperty('--wall-hp', match.walls[owner] * 10 + '%');
+    faction.dataset.breached = match.walls[owner] <= 0;
+    element.textContent = (match.walls[owner] ? 'Стена ' + match.walls[owner] + '/10' : 'Стена разбита') +
       (capture ? ' · Захват ' + capture + '/3' : '');
     throneMarkers[owner].hidden = progress === 0;
     throneMarkers[owner].textContent = progress + '/3';
-    element.closest('.faction').dataset.active = !finished && (!room || room.ready) && player === owner;
+    faction.dataset.active = !finished && (!room || room.ready) && player === owner;
   });
   end.disabled = !canAct || Boolean(training && !training.summoned);
   end.dataset.ready = !end.disabled && (!guide.orders || Boolean(guide.holder));
@@ -1084,9 +1265,9 @@ function render() {
       findUnit.setAttribute('aria-label', findUnit.title);
     }
   }
-  cancel.hidden = !inspected && !summon;
+  cancel.hidden = !inspected && !summon && !targetMode;
   selectionInfo.hidden = !inspected;
-  if (inspected) showFighterStats(selectionInfo, match, inspected);
+  if (inspected) showFighterStats(selectionInfo, match, inspected, resourceOwner);
   for (const [kind, button] of cardButtons) {
     if (kind === 'miner') {
       const rate = minerYield(match, resourceOwner);
@@ -1098,14 +1279,20 @@ function render() {
     }
     button.hidden = training ? training.summoned || kind !== 'sword' : !deck.cards.includes(kind);
     button.disabled = !canAct || Boolean(training && (training.summoned || kind !== 'sword'));
-    button.classList.toggle('too-expensive', match.mana[resourceOwner] < units[kind].cost);
-    button.classList.toggle('at-limit', kind === 'miner' && minerCount(match, resourceOwner) >= minesPerKingdom);
+    const price = resourceOwner === match.turn ? recruitmentCost(match, kind) : units[kind].cost;
+    const capped = !Number.isFinite(price);
+    button.querySelector('.card-price > span:last-child').textContent = capped ? '–' : price;
+    button.classList.toggle('too-expensive', match.mana[resourceOwner] < price);
+    button.classList.toggle('at-limit', capped || kind === 'miner' && (minerCount(match, resourceOwner) >= capacity(match, resourceOwner) || miningPaused(match, resourceOwner)));
     const slot = deck.cards.indexOf(kind) + 1;
-    const shortage = units[kind].cost - match.mana[resourceOwner];
-    const availability = shortage > 0 ? ' · не хватает маны: ' + shortage
+    const shortage = price - match.mana[resourceOwner];
+    const availability = capped ? ' · лимит призыва' : shortage > 0 ? ' · не хватает маны: ' + shortage
       : button.classList.contains('at-limit') ? ' · все рабочие места заняты' : '';
     button.dataset.slot = slot;
-    const label = units[kind].name + ' · мана ' + units[kind].cost + ' · ' + profiles[kind].rarity +
+    button.querySelector('kbd').textContent = slot;
+    if (slot) button.setAttribute('aria-keyshortcuts', String(slot));
+    else button.removeAttribute('aria-keyshortcuts');
+    const label = units[kind].name + ' · мана ' + (capped ? '–' : price) + ' · ' + profiles[kind].rarity +
       ' редкость · ' + button.querySelector('.card-role').textContent + availability;
     button.setAttribute('aria-label', label);
     button.title = label + ' · клавиша ' + slot;
@@ -1114,11 +1301,13 @@ function render() {
   const lineup = deck.cards.join(',');
   if (shownCards !== lineup) {
     cards.append(...deck.cards.map(kind => cardButtons.get(kind)));
+    if (!gameScreen.hidden && !training) dealCards(deck.cards.map(kind => cardButtons.get(kind)));
     shownCards = lineup;
   }
   cards.style.setProperty('--card-count', deck.cards.length);
   deckTitle.textContent = deck.name;
   deckEditor.render();
+  holdings.render();
   skills.hidden = Boolean(training) || !canAct || !actor || units[actor.kind].passive;
   const mayClimb = !skills.hidden && actor.kind === 'bow' && !actor.onWall && postOwners[actor.owner];
   const climbTargets = mayClimb ? listBoardTargets(match, { unitId: actor.id, climb: true }) : null;
@@ -1134,20 +1323,38 @@ function render() {
       const remaining = actor.cooldowns[skill] || 0;
       const active = (skill === 'guard' && actor.guarding) || (skill === 'aim' && actor.aimed && !actor.spent);
       const name = skill === 'splash' && actor.kind === spec.kind ? 'Зелье · ' + points(attackDamage(match, actor, 1, 4)) +
-        ' / ' + points(attackDamage(match, actor, 1, 3)) + ' HP' : spec.name;
+        ' / ' + points(attackDamage(match, actor, 1, spec.edgeDamage)) + ' HP' : spec.name;
       label.textContent = name + (active ? ' · активно' : remaining ? ' · через ' + remaining + ' х.' : '');
       const canVault = skill !== 'vault' || (!remaining && listBoardTargets(match, { unitId: actor.id, skill }).size > 0);
+      const cooldown = abilityCooldown(match, actor.owner, skill);
+      if (skill === 'shieldThrow' && actor.kind === 'guard') {
+        const reason = !actor.woodenShield ? 'Щит разбит' : actor.summonedOnTurn === match.turnNumber ? 'Со следующего хода' : actor.spent ? 'Действие потрачено'
+          : remaining ? 'Через ' + remaining + ' х.' : !listBoardTargets(match, { unitId: actor.id, skill }).size ? 'Нет цели' : '';
+        label.textContent = spec.name + ' · ' + (reason || points(attackDamage(match, actor, 1, spec.damage)) + ' HP');
+        button.disabled = !canUseUnits(match) || Boolean(reason);
+        button.title = spec.hint + ' Перезарядка — 3 хода.';
+        button.setAttribute('aria-pressed', String(targetMode === skill));
+        continue;
+      }
+      if (skill === 'splash' && (actor.summonedOnTurn === match.turnNumber ||
+          (match.splashCaster != null && match.splashCaster !== actor.id))) {
+        button.disabled = true;
+        button.title = 'Бросок доступен со следующего хода. За ход его применяет только один алхимик.';
+        button.setAttribute('aria-pressed', 'false');
+        continue;
+      }
       button.disabled = !canUseUnits(match) || remaining > 0 || (skill === 'aim' && actor.spent) || !canVault;
       button.title = skill === 'vault' && !remaining && !canVault
         ? actor.summonedOnTurn === match.turnNumber ? 'Доступно со следующего своего хода.' : 'Нет доступной клетки для Перелёта.'
-        : spec.hint;
+        : spec.hint + (cooldown ? ' Перезарядка — ' + cooldown + (cooldown === 1 ? ' ход.' : ' хода.') : ' Доступно каждый ход.');
       button.setAttribute('aria-pressed', Boolean(spec.range && targetMode === skill));
     }
   }
 
   showBoardPreview(null);
   pointerKey = null;
-  targets = training && !summon ? tutorialTargets(match, training.summoned, actor)
+  targets = targetMode?.order && canAct ? estateTargets(match, targetMode)
+    : training && !summon ? tutorialTargets(match, training.summoned, actor)
     : targetMode === 'climb' ? (climbTargets ?? new Map()) : canAct ? listBoardTargets(match, {
     unitId: actor?.id,
     summonKind: summon,
@@ -1173,7 +1380,7 @@ function render() {
     const terrain = wall !== null && match.walls[wall] > 0 ? (postOwners[wall] && isWallPost(cell) ? 'post' : 'wall')
       : thrones.some(throne => distance(cell, throne) === 0) ? 'throne'
       : ore ? 'ore'
-      : realm !== null && isMine(cell, realm) ? 'mine'
+      : realm !== null && isMine(cell, realm, estate(match, realm).expanded) ? 'mine'
       : isHall(cell) ? 'hall' : '';
     const action = targets.get(key);
     const classes = ['cell'];
@@ -1186,14 +1393,19 @@ function render() {
     updatePiece(position, unit, action, scale);
 
     const tile = match.terrain?.[key];
-    const conditions = unit && unitCondition(match, unit);
+    const building = realm !== null && assetAt(match, cell);
+    const conditions = unit && unitCondition(match, unit, resourceOwner);
+    const house = realm !== null && barracksAt(match, realm, cell);
+    const barracksName = house && (realm === resourceOwner ? 'Казарма · в укрытии ' + house.reserve.length + '/2' : house.revealed && 'Казарма противника');
     const subject = unit ? units[unit.kind].name + ' · ' + playerNames[unit.owner] + ' · ' + points(unit.hp) + ' HP' +
       (unit.owner === player && !units[unit.kind].passive ? (skillOnlyIds.has(unit.id) ? ' · доступен только навык' : readyFighters().has(unit.id) ? ' · может сходить или атаковать' : ' · нет шага или атаки') : '') +
       (conditions ? ' · ' + conditions : '')
+      : building ? assetDescription(building)
+      : barracksName ? barracksName
       : labels[terrain] ?? terrainNames[tile?.feature];
     const forecast = forecastFor(action);
     const targetName = action?.wall != null ? 'Стена · ' + playerNames[action.wall] : subject;
-    const name = action ? [markers[action.marker], targetName, forecast].filter(Boolean).join(' · ') : subject;
+    const name = action ? [action.garrison ? 'В укрытие' : markers[action.marker], targetName, forecast].filter(Boolean).join(' · ') : subject;
     const tooltip = action ? '' : name || '';
     if (button.title !== tooltip) button.title = tooltip;
     if (position.piece && position.piece.title !== tooltip) position.piece.title = tooltip;
@@ -1201,7 +1413,8 @@ function render() {
     if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
   }
   if (!gameScreen.hidden) {
-    animateBattleChanges(effects, drawnMatch, match, drawnUnits, place, createSprite, reducedMotion.matches);
+    updateHonours?.(drawnMatch, match, room?.player, Boolean(training));
+    animateBattleChanges(effects, drawnMatch, match, drawnUnits, place, createSprite, reducedMotion.matches, shieldLanded);
   }
   drawnUnits = new Map(match.units.map(unit => [unit.id, unit]));
   drawnMatch = match;

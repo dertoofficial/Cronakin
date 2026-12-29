@@ -1,0 +1,12 @@
+#deck-discard { width: min(29rem, 100% - 20px); }
+#deck-discard .deck-symbol { width: 32px; }
+#deck-discard-detail { line-height: 1.45; text-wrap: pretty; }
+#deck-discard .dialog-actions button { min-width: 0; max-width: 100%; }
+#deck-discard-confirm { color: #fff8fa; background: #973956; border-color: #dc7185; }
+#deck-discard-confirm:hover { background: #ab3f62; }
+
+@media (max-width: 27rem) {
+  #deck-discard .dialog-actions { flex-direction: column; }
+}
+
+html[data-reduced-motion] #deck-discard[open] { animation: none; }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#3b5daa">
+  <meta name="theme-color" content="#141126">
   <title>Cronakin</title>
   <meta name="description" content="Cronakin — пошаговая стратегия с пиксельными бойцами, колодами призыва и осадами королевств.">
   <link rel="icon" type="image/png" href="./assets/throne-crown-v1.png">
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./src/ui/research.css">
   <link rel="stylesheet" href="./src/ui/research-emblems.css">
   <link rel="stylesheet" href="./src/ui/theme.css">
+  <link rel="stylesheet" href="./src/ui/twilight.css">
   <link rel="stylesheet" href="./src/ui/menu.css">
   <link rel="stylesheet" href="./src/ui/arena.css">
   <link rel="stylesheet" href="./src/ui/stage-hud.css">
@@ -20,25 +21,41 @@
   <link rel="stylesheet" href="./src/ui/pause.css">
   <link rel="stylesheet" href="./src/ui/spearman.css">
   <link rel="stylesheet" href="./src/ui/player-tools.css">
+  <link rel="stylesheet" href="./src/ui/card-edges.css">
   <link rel="stylesheet" href="./src/ui/deck-format.css">
+  <link rel="stylesheet" href="./src/ui/deck-reserve.css">
+  <link rel="stylesheet" href="./src/ui/deck-discard.css">
   <link rel="stylesheet" href="./src/ui/arena-v3.css">
   <link rel="stylesheet" href="./src/ui/royal-hand.css">
   <link rel="stylesheet" href="./src/ui/room-hints.css">
+  <link rel="stylesheet" href="./src/ui/dialogs.css">
+  <link rel="stylesheet" href="./src/ui/estates.css">
+  <link rel="stylesheet" href="./src/ui/honours.css">
   <link rel="stylesheet" href="./src/ui/tutorial-layout.css">
 </head>
 <body>
   <main class="shell">
     <section id="start-screen" aria-labelledby="start-title">
-      <div class="start-board">
-        <div class="start-art">
-          <div class="start-legend">
-            <h1 id="start-title"><img src="./assets/cronakin.svg" width="660" height="155" alt="Cronakin"></h1>
-            <p>Разрушь стену. Удержи вражеский трон три хода.</p>
+      <div class="dusk" aria-hidden="true">
+        <div class="panorama">
+          <div class="party">
+            <i class="hero-unit sword"><i class="portrait" style="--x:0%"></i></i>
+              <i class="hero-unit bow"><i class="portrait" style="--x:25%"></i></i>
+              <i class="hero-unit potion"><i class="portrait" style="--x:50%"></i></i>
+              <i class="hero-unit miner"><i class="portrait" style="--x:75%"></i></i>
+              <i class="hero-unit spear"><i class="portrait" style="--x:100%"></i></i>
           </div>
+        </div>
+      </div>
+      <div class="start-board">
+        <div class="start-legend">
+          <h1 id="start-title"><img src="./assets/cronakin.svg" width="660" height="155" alt="Cronakin"></h1>
+          <p id="start-status">Прорви оборону и удержи трон три хода</p>
         </div>
         <nav class="start-content" aria-label="Главное меню">
           <div class="start-actions">
             <button id="start-play" class="menu-mode primary-button" type="button"><i class="ui-icon" data-icon="fortress" aria-hidden="true"></i><span id="start-play-label">Играть на одном экране</span></button>
+            <button id="start-new" class="menu-mode quiet-button" type="button" hidden data-full-game><i class="ui-icon" data-icon="aim" aria-hidden="true"></i>Новый матч</button>
             <button id="start-online" class="menu-mode quiet-button" type="button" data-full-game><i class="ui-icon" data-icon="room" aria-hidden="true"></i><span>Играть с другом</span></button>
             <a class="menu-mode quiet-button" href="../#versions" data-demo-only>Полная версия бесплатно</a>
           </div>
@@ -48,6 +65,7 @@
             <button id="start-tutorial" class="menu-link" type="button" data-full-game><i class="ui-icon" data-icon="aim" aria-hidden="true"></i>Обучение</button>
             <button class="menu-link" type="button" data-open-settings aria-haspopup="dialog" aria-controls="settings-dialog"><i class="menu-settings-icon" aria-hidden="true"></i>Настройки</button>
             <button class="menu-link" type="button" data-full-game data-changelog aria-haspopup="dialog"><i class="tool-emblem" data-tool="journal" aria-hidden="true"></i>Что нового</button>
+            <button id="honours-open" class="menu-link" type="button" data-full-game aria-haspopup="dialog" aria-controls="honours"><i class="medal" aria-hidden="true"></i>Достижения <span></span></button>
           </div>
         </nav>
       </div>
@@ -66,11 +84,13 @@
             <ol>
               <li><strong>Призови.</strong> Перетащи карту в зелёную зону или выбери карту и нажми на нужную клетку.</li>
               <li><strong>Действуй.</strong> Выбери бойца. Светлый контур показывает доступные шаги, красный — цели атаки.</li>
-              <li><strong>Передай ход.</strong> С первого раунда доступен призыв. Со второго каждый боец может шагнуть или атаковать. Белый флажок означает доступный приказ, звезда — остался только навык.</li>
+              <li><strong>Передай ход.</strong> С первого раунда доступен призыв. Со второго каждый боец может шагнуть или атаковать. Светящийся круг под бойцом означает доступный приказ, звезда — остался только навык.</li>
               <li><strong>Возьми трон.</strong> Стену пробивают мечи, стрелы и копья. Удерживай трон одним бойцом три своих хода.</li>
             </ol>
             <p data-full-game><strong>На флангах</strong> встречаются скрытые болота. Сухопутный боец без навыка передвижения по воде там погибнет. Безопаснее идти через центр.</p>
-            <p data-full-game>С 21-го раунда стены теряют по 1 HP за раунд. После 40-го раунда побеждает лидер по удержанию трона. При равенстве сравнивается нанесённый стенам урон.</p>
+            <p data-full-game>С 16-го раунда первый удар по стене за ход получает +1 урона. С 21-го стены теряют по 1 HP за раунд. После прорыва с этого раунда нельзя призвать обычного бойца рядом со вторгшимся врагом. На выход гарнизона и шахтёров ограничение не действует.</p>
+            <p data-full-game>С 21-го по 40-й раунд в начале своего хода получаешь 1 очко за бойца на чужой половине или 2 в чужом королевстве. Учитывается только самый дальний боец. Если трон не взят, побеждает лидер по очкам. Начатый захват можно завершить за два дополнительных раунда.</p>
+            <p data-full-game>С 26-го раунда каждый следующий боец за ход стоит на 1 ману дороже. С 31-го лечение слабее на 25%, с 36-го — на 50% и можно призвать только двух бойцов за ход. Шахтёров лимит не касается.</p>
             <p class="touch-help">Разведи два пальца на карте, чтобы приблизить её. Перемещай карту одним пальцем.</p>
             <p class="keyboard-help"><kbd>1</kbd>–<kbd>4</kbd> — карты, <kbd>F</kbd> — следующий боец, <kbd>Esc</kbd> — отмена выбора или меню паузы.</p>
             <p class="keyboard-help">Прокрути колёсико с <kbd>Ctrl</kbd>, чтобы приблизить. <kbd>Shift</kbd> + нажатие на бойца — осмотр, даже если он в прицеле.</p>
@@ -79,6 +99,9 @@
         </details>
         <button id="online-menu" class="hud-button" type="button" aria-label="Играть с другом">
           <i class="ui-icon" data-icon="room" aria-hidden="true"></i>
+        </button>
+        <button id="estate-open" class="hud-button" hidden type="button" data-full-game title="Владения" aria-label="Владения" aria-haspopup="dialog" aria-controls="estate-dialog">
+          <i class="estate-icon" data-art="keep" aria-hidden="true"></i><span>Владения</span>
         </button>
         <button id="tech-open" class="hud-button" type="button" data-full-game aria-label="Древо технологий" aria-haspopup="dialog" aria-controls="tech-dialog">
           <i class="ui-icon" data-icon="tree" aria-hidden="true"></i>
@@ -94,7 +117,7 @@
           <div class="panel-head">
             <span class="turn-standard crest" aria-hidden="true"><i></i></span>
             <h2 id="status" aria-live="polite"></h2>
-            <span id="turn-number"></span>
+            <span id="turn-number"></span><span id="turn-clock" hidden></span>
           </div>
           <div class="turn-state" id="turn-state"><i aria-hidden="true"></i><p id="action-status"></p></div>
           <p id="siege-notice" hidden></p>
@@ -120,6 +143,8 @@
         <div class="board-frame" id="map-viewport">
           <div class="map-surface">
             <canvas id="landscape" width="2240" height="1440" aria-hidden="true"></canvas>
+            <div id="barracks-layer" aria-hidden="true"></div>
+            <canvas id="wall-front" aria-hidden="true" width="0" height="0"></canvas>
             <canvas id="board-guide" width="2240" height="1440" aria-hidden="true"></canvas>
             <div id="board" aria-label="Игровое поле"></div>
             <div id="map-objects" aria-hidden="true"></div>
@@ -202,6 +227,23 @@
     </section>
     </div>
 
+    <dialog id="honours" data-full-game class="royal-sheet" aria-labelledby="honours-title">
+      <header><h2 id="honours-title">Достижения</h2><output></output>
+        <form method="dialog"><button class="quiet-button" autofocus>Закрыть</button></form>
+      </header>
+      <progress aria-label="Получено достижений"></progress>
+      <ul></ul>
+      <footer></footer>
+    </dialog>
+    <aside id="honour-toast" data-full-game aria-live="polite" aria-relevant="additions"></aside>
+    <dialog id="estate-dialog" class="royal-sheet" aria-labelledby="estate-title">
+      <header><i class="estate-icon" data-art="keep" aria-hidden="true"></i><h2 id="estate-title">Владения</h2>
+        <output aria-label="Мана"></output>
+        <form method="dialog"><button class="quiet-button" aria-label="Закрыть">×</button></form>
+      </header>
+      <div class="estate-cards"></div>
+      <p role="status" aria-live="polite"></p>
+    </dialog>
     <dialog id="pause-dialog" aria-labelledby="pause-title">
       <header class="panel-head">
         <h2 id="pause-title">Меню паузы</h2>
@@ -242,6 +284,7 @@
         <label><i class="tool-emblem" data-tool="screen"></i>Полный экран<input type="checkbox" id="player-fullscreen"></label>
         <label><i class="tool-emblem" data-tool="motion"></i>Сократить анимации<input type="checkbox" id="player-motion"></label>
         <label><i class="tool-emblem" data-tool="contrast"></i>Контрастные панели<input type="checkbox" id="player-contrast"></label>
+        <label><i class="tool-emblem" data-tool="camera"></i>Миниатюры снимков<input type="checkbox" id="player-shot-preview" checked></label>
       </div>
       <p id="settings-notice" role="status"></p>
       <button class="quiet-button settings-scale" type="button" id="shot-directory" hidden><i class="tool-emblem" data-tool="camera"></i>Папка для снимков</button>
@@ -265,7 +308,7 @@
         <span id="counter-kingdom"></span>
       </header>
       <p id="counter-pair"></p>
-      <p id="counter-preview"></p>
+      <p id="counter-preview"></p><p id="counter-clock" hidden></p>
       <p id="counter-status" role="status"></p>
       <div class="dialog-actions">
         <button id="counter-hit" class="primary-button" type="button">Ответить ударом</button>
@@ -284,18 +327,21 @@
     <dialog id="tech-dialog" aria-labelledby="tech-title">
       <header class="panel-head">
         <div><h2 id="tech-title">Древо технологий</h2><p id="research-owner"></p></div>
+        <span id="research-wallet"><span></span></span>
         <form method="dialog"><button class="quiet-button" type="submit">Закрыть</button></form>
       </header>
-      <nav class="research-compass" aria-label="Направления технологий"><span class="crest" aria-hidden="true"><i></i></span></nav>
+      <nav class="research-compass" aria-label="Направления и технологии"></nav>
       <section class="research-detail" aria-labelledby="research-name">
         <div class="research-upgrade">
           <div class="research-offer">
+            <i class="research-art" aria-hidden="true"></i>
+            <span class="research-stage"></span>
             <h3 id="research-name"></h3>
-            <span id="research-wallet"><i class="mana-gem" aria-hidden="true"></i><span></span></span>
           </div>
           <p id="research-benefit"></p>
           <button id="research-buy" class="primary-button" type="button" aria-describedby="research-benefit research-status"></button>
           <p id="research-status" role="status"></p>
+          <p class="research-hint">Открой направление, чтобы увидеть его технологии.</p>
         </div>
         <section class="research-roadmap" aria-label="Открытые для просмотра технологии" hidden>
           <div class="research-paths"></div>
@@ -371,6 +417,8 @@
         <section class="room-route">
           <h3>Создать матч</h3>
           <p>Отправь другу ссылку. После его входа начнётся матч.</p>
+          <label class="room-duration">Время на ход <select id="room-duration"><option value="60">1 мин</option><option value="120" selected>2 мин</option><option value="300">5 мин</option></select></label>
+          <small>На ответный удар даётся 15 секунд. Три хода подряд без действий по таймеру означают поражение.</small>
           <button id="room-create" class="primary-button" type="button">Создать комнату <span aria-hidden="true">→</span></button>
         </section>
         <form id="room-join-form" class="room-route">

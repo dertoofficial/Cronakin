@@ -1,168 +1,455 @@
-#deck-dialog {
-  scrollbar-color: var(--rivets) var(--court-deep);
-  scroll-padding-block-end: 84px;
+/* The editor and field guide share the frame, navigation and illustrated cards. */
+.deck-symbol {
+  display: inline-block; width: 22px; aspect-ratio: 1; flex: none; image-rendering: pixelated;
+  background: url("../../assets/deck-symbols.png") no-repeat 0 0 / 400% 400%;
+  pointer-events: none;
 }
-#deck-dialog .deck-dialog-foot {
-  position: sticky; bottom: 0; z-index: 3;
-  background: var(--court); border-color: var(--rivets);
-  box-shadow: 0 26px var(--court);
+.deck-symbol[data-symbol=full] { background-position: 0 0; }
+.deck-symbol[data-symbol=siege] { background-position: 33.333% 0; }
+.deck-symbol[data-symbol=alchemy] { background-position: 66.667% 0; }
+.deck-symbol[data-symbol=custom] { background-position: 100% 0; }
+.deck-symbol[data-symbol=cards] { background-position: 0 33.333%; }
+.deck-symbol[data-symbol=book] { background-position: 33.333% 33.333%; }
+.deck-symbol[data-symbol=swap] { background-position: 66.667% 33.333%; }
+.deck-symbol[data-symbol=undo] { background-position: 100% 33.333%; }
+.deck-symbol[data-symbol=common] { background-position: 0 66.667%; }
+.deck-symbol[data-symbol=rare] { background-position: 33.333% 66.667%; filter:hue-rotate(-83deg); }
+.deck-symbol[data-symbol=check] { background-position: 66.667% 66.667%; }
+.deck-symbol[data-symbol=save] { background-position: 100% 66.667%; }
+.deck-symbol[data-symbol=inspect] { background-position: 0 100%; }
+.deck-symbol[data-symbol=remove] { background-position: 33.333% 100%; }
+.deck-symbol[data-symbol=classic] { background-position: 66.667% 100%; }
+.deck-symbol[data-symbol=experimental] { background-position: 100% 100%; }
+.deck-symbol[data-symbol=layout] { background-position: 66.667% 100%; }
+[data-deck-format=experimental] .deck-symbol[data-symbol=layout] { background-position: 100% 100%; }
+
+#deck-dialog[open] {
+  --library-art: url("../../assets/card-scenes-v1.png");
+  --library-dark: #19162d;
+  --library-panel: #302946;
+  --library-edge: #665880;
+  --library-mute: #c4bbd9;
+  --library-gold: #ffbf50;
+  --library-gutter: clamp(12px, 2vw, 26px);
+  --library-gap: clamp(10px, 2dvh, 20px);
+  --portrait-h: clamp(116px, 22dvh, 188px);
+  --library-height: min(840px, calc(100dvh - 24px));
+  width: min(68rem, calc(100% - 28px));
+  max-height: var(--library-height);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  color: #fff9f4;
+  background: var(--library-dark);
+  border: 2px solid #716487;
+  border-radius: 12px;
+  box-shadow: 0 5px #0f0d1b, 0 7px 0 2px #483e60, 0 20px 70px #070510ad;
 }
-#deck-dialog #deck-options { background: var(--court-deep); border-color: var(--rivets); }
-#deck-dialog #deck-menu-title { font-family: var(--title-type); font-weight: 400; }
-#deck-dialog .deck-workspace h3 { font: 400 1.05rem/1.25 var(--title-type); }
-#deck-dialog .deck-slot-actions { min-height: 36px; }
-#deck-dialog .collection-card > span { min-width: 0; overflow-wrap: anywhere; }
-#deck-dialog .deck-slot strong { overflow-wrap: anywhere; }
-.deck-library-bar {
-  display: flex; align-items: start; justify-content: space-between; gap: 8px;
-  margin-bottom: 12px;
+#deck-dialog[open]::backdrop { background: #0b091acc; }
+#deck-dialog .deck-dialog-head {
+  align-items: center;
+  padding: 0 var(--library-gutter);
+  margin: 0;
+  background: var(--library-panel);
+  border-block: 2px solid #524768;
+  border-bottom-width: 1px;
 }
-.deck-library-bar .guide-tabs { margin: 0; }
-.deck-format-picker { position: relative; flex: none; }
+#deck-dialog #deck-close {
+  border-radius: 6px;
+  color: #f9f3ff;
+  background: #463b61;
+  border: 1px solid #76688f;
+  box-shadow: 0 2px #19152d;
+}
+#deck-dialog #deck-close:hover { background: #66587d; }
+.deck-library-bar { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; }
+.guide-tabs { display: flex; gap: clamp(14px, 3vw, 36px); }
+.guide-tabs button {
+  display: flex; align-items: center; gap: 9px;
+  min-height: clamp(54px, 8dvh, 70px);
+  padding: 0;
+  background: none;
+  border: 0;
+  font: 400 clamp(1rem, 2vw, 1.35rem)/1.15 var(--title-type);
+  color: var(--library-mute);
+}
+.guide-tabs .deck-symbol { width: 28px; }
+.guide-tabs button:hover { color: #fff; }
+.guide-tabs [aria-selected="true"] { color: var(--library-gold); box-shadow: inset 0 -4px var(--library-gold); }
+.deck-format-picker { position: relative; z-index: 4; }
+#deck-dialog:has(#guide-tab[aria-selected=true]) .deck-format-picker { display: none; }
 .deck-format-picker summary {
-  display: flex; align-items: center; gap: 5px; min-height: 44px; padding-inline: 7px;
-  border-radius: 4px; list-style: none; cursor: pointer; color: var(--muted);
-  font-size: .83rem; font-weight: 650;
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; min-width: 40px;
+  padding: 0 10px; border-radius: 6px; color: #e7dff5; cursor: pointer; list-style: none;
+  font-weight: 650; font-size: .88rem;
 }
-.deck-format-picker summary::-webkit-details-marker { display: none; }
-.deck-format-picker summary .ui-icon { width: 20px; height: 20px; }
 .deck-format-picker summary::after {
-  content: ''; width: 6px; height: 6px; margin: -3px 3px 0 2px;
-  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  content: ""; width: 6px; height: 6px; margin: -3px 2px 0 4px; transform: rotate(45deg);
+  border: solid currentColor; border-width: 0 2px 2px 0;
 }
-.deck-format-picker[open] summary { background: var(--court-raised); color: var(--ink); }
-.deck-format-picker[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
+.deck-format-picker[open] summary, .deck-format-picker summary:hover { background: #473c61; }
+.deck-format-picker summary .deck-symbol { width: 22px; }
+.deck-format-picker[open] summary::after { transform: rotate(225deg); margin-top: 3px; }
 .deck-format-picker fieldset {
-  position: absolute; inset: calc(100% + 4px) 0 auto auto; z-index: 4; min-width: 225px;
-  margin: 0; padding: 6px; background: var(--court); color: var(--ink);
-  border: 1px solid var(--rivets); border-radius: 5px; box-shadow: 0 4px 0 var(--court-deep);
+  position: absolute; top: calc(100% + 7px); right: 0;
+  min-width: max-content; margin: 0; padding: 7px; border-radius: 8px;
+  border: 1px solid #8d7eae; background: #302946; box-shadow: 0 7px 25px #08061788;
 }
-.deck-format-picker legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.deck-format-picker label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 7px; font-size: .85rem; cursor: pointer; }
-.deck-format-picker label:has(:checked) { background: var(--court-raised); }
-.deck-format-picker input { accent-color: var(--royal); margin: 0; }
-#deck-dialog:has(#guide-panel:not([hidden])) .deck-format-picker { display: none; }
-.deck-format-picker summary:focus-visible, .deck-format-picker label:has(:focus-visible),
-#deck-dialog :is(.deck-slot,.collection-card):focus-visible {
-  outline: 2px solid #f2d597; outline-offset: 2px;
+.deck-format-picker legend { float: left; width: 100%; padding: 3px 10px; color: var(--library-mute); font-size: .8rem; }
+.deck-format-picker label {
+  clear: both; display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 4px 10px;
+  cursor: pointer; font-size: .9rem; border-radius: 4px;
 }
+.deck-format-picker label:hover { background: #4b4065; }
+.deck-format-picker input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.deck-format-picker label:has(:checked) { background: #503f66; color: #ffd287; }
+.deck-format-picker label:has(:focus-visible) { outline: 2px solid var(--library-gold); }
 
-[data-deck-format="classic"] .deck-preview { background: var(--court-deep); border-color: var(--rivets); }
-[data-deck-format="classic"] :is(.deck-slot,.collection-card) { background: var(--court-raised); box-shadow: 0 2px var(--court-deep); }
-[data-deck-format="classic"] .deck-slot[data-kind=""] { background: var(--court); border-color: var(--rivets); }
-[data-deck-format="classic"] .deck-slot strong { background: var(--court); color: var(--ink); }
-[data-deck-format="classic"] .choosing-slot .deck-slot { box-shadow: 0 3px var(--primary-edge); }
-[data-deck-format="classic"] :is(.deck-slot,.collection-card)[aria-pressed="true"] {
-  background: var(--royal-deep); outline: 2px solid var(--primary-edge);
+#deck-editor-panel { display: flex; flex-direction: column; min-height: 0; }
+.deck-controls, .deck-dialog-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: var(--library-gap) var(--library-gutter);
 }
+.deck-controls { flex-wrap: wrap; padding-bottom: 4px; }
+#deck-options, #deck-player {
+  display: flex; align-items: stretch; gap: 3px;
+  margin: 0; padding: 3px; min-width: 0; background: #110f21;
+  border: 1px solid #423959; border-radius: 8px;
+}
+#deck-options { margin-left: auto; }
+.deck-option, .deck-kingdom {
+  display: flex; justify-content: center; align-items: center; gap: 6px;
+  min-height: 39px; padding: 3px clamp(8px, 1.1vw, 16px); background: none; color: #d7cfe6;
+  border: 0; border-radius: 5px; font-size: .91rem; font-weight: 650; cursor: pointer;
+}
+.deck-kingdom .insignia { width: 24px; height: 24px; }
+.deck-kingdom { position: relative; }
+.deck-kingdom[data-dirty]::after {
+  content: ""; position: absolute; right: 3px; top: 3px;
+  width: 6px; height: 6px; background: #ffd786; box-shadow: 0 1px 0 #682944;
+}
+.deck-option:has(input:disabled) { opacity: .7; cursor: default; }
+.deck-option:has(input:focus-visible) { outline: 2px solid #ffda96; outline-offset: 2px; }
+.deck-option:has(input:enabled):hover, .deck-kingdom:enabled:hover { color: white; background-color: #2e2647; }
+#deck-player [aria-pressed=true] { color: white; background-color: #384c96; box-shadow: inset 0 2px #5b79d5; }
+#deck-player :nth-child(2)[aria-pressed=true] { background-color: #963e53; box-shadow: inset 0 2px #db727a; }
+#deck-options .deck-option:has(:checked) { background: #544672; color: #fff; box-shadow: inset 0 2px #756390; }
 
-/* The banner belongs to the kingdom; rarity stays on the field-guide entries. */
-#deck-dialog[data-deck-format="experimental"] {
-  --fabric: var(--royal-deep); --hem: var(--primary-edge); --rail: var(--court-deep);
-  --lining: var(--court); --card-paper: var(--court-raised);
+.deck-workspace {
+  min-height: 0; padding: var(--library-gap) var(--library-gutter) calc(var(--library-gap) + 3px);
+  overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
-#deck-dialog[data-deck-format="experimental"]:has(.deck-kingdom:last-child[aria-pressed="true"]) {
-  --fabric: #873949; --hem: #df7986;
+.deck-workspace h3 { margin: 0; font: 400 1.14rem/1.2 var(--title-type); }
+.deck-preview .panel-head { justify-content: flex-start; flex-wrap: wrap; margin-bottom: 12px; }
+#deck-feedback { margin: 0; color: var(--library-mute); font-size: .92rem; font-weight: 650; }
+#deck-feedback.deck-warning { color: #ffbeaa; font-size: .85rem; order: 1; flex-basis: 100%; }
+#deck-average {
+  display: flex; align-items: center; gap: 4px; margin-left: auto; font-size: .91rem; font-weight: 650;
+  color: #e8dcef;
 }
-[data-deck-format="experimental"] .deck-workspace { gap: .8rem; }
-[data-deck-format="experimental"] .deck-preview {
-  position: relative; min-width: 0; padding: .75rem clamp(9px,3vw,36px) .65rem;
-  background: var(--fabric); border: 0; border-block: 2px solid var(--hem); border-radius: 3px;
+#deck-average .stat-icon { width: 20px; height: 20px; }
+#deck-average .stat-icon, #deck-dialog .card-price .stat-icon { filter: saturate(1.8) brightness(1.22); }
+#deck-lineup, #deck-collection {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.35vw, 18px); padding: 0; margin: 0; list-style: none;
 }
-[data-deck-format="experimental"] .deck-preview .panel-head {
-  display: flex; align-items: baseline; justify-content: space-between; padding: 0;
+#deck-lineup li { position: relative; min-width: 0; }
+#deck-dialog :is([data-kind=sword], [data-entry=sword]) { --art-x: 0%; }
+#deck-dialog :is([data-kind=bow], [data-entry=bow]) { --art-x: 25%; }
+#deck-dialog :is([data-kind=potion], [data-entry=potion]) { --art-x: 50%; }
+#deck-dialog :is([data-kind=miner], [data-entry=miner]) { --art-x: 75%; }
+#deck-dialog :is([data-kind=spear], [data-entry=spear]) { --art-x: 100%; }
+#deck-dialog .medallion { display: grid; place-items: center; width: 100%; height: var(--portrait-h); }
+#deck-dialog .card-portrait, .guide-entry[data-rarity]:not([data-rarity=""]) .guide-stage,
+.guide-index-button[data-rarity] .guide-stamp {
+  background: var(--library-art) var(--art-x) center / var(--portrait-size,500% 100%) no-repeat; image-rendering: pixelated;
 }
-[data-deck-format="experimental"] #deck-average {
-  padding: .2em .5em; color: #f1e5ef; background: #463d51; border-radius: 3px;
+.deck-slot {
+  display: grid; justify-items: center; width: 100%; height: 100%; position: relative;
+  padding: 0; overflow: hidden; border: 2px solid; border-color: var(--rim, #766a91);
+  background: var(--library-panel); border-radius: 8px; box-shadow: var(--card-depth);
 }
-[data-deck-format="experimental"] .deck-lineup {
-  margin: 7px auto 0; padding: 8px 8px 10px; max-width: 38rem; grid-template-columns: repeat(4,minmax(0,1fr));
-  gap: clamp(4px,1vw,11px); background: var(--rail); border-radius: 4px;
+.deck-face { display:contents; }
+.swap-marker { display:none; }
+.deck-slot .muster-portrait { width: min(calc(var(--portrait-h) * .92), 94%); filter: drop-shadow(0 4px #24182c55); }
+.deck-slot .card-portrait { position: relative; }
+.deck-slot .card-portrait::before {
+  content: ""; position: absolute; inset: auto 27% 8%; height: 7%;
+  background: #2718375c; border-radius: 50%;
 }
-[data-deck-format="experimental"] .deck-slot {
-  display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto;
-  align-items: center; aspect-ratio: 1/.98; min-height: 44px; width: 100%;
-  background: var(--card-paper); border: 0; border-radius: 4px; box-shadow: 0 3px #0f1122;
+.deck-rarity {
+  display: inline-flex; align-items: center; gap: 4px;
+  position: absolute; bottom: 0; left: 0; padding: 3px 9px 3px 5px;
+  color: #e9e7fa; background: #302946; font-weight: 600; font-size: .72rem;
+  border-radius: 0 6px 0 0; border-top: 1px solid var(--rim-side);
 }
-[data-deck-format="experimental"] .deck-slot .medallion {
-  justify-self: center; align-self: center; width: 76%; max-width: 104px; height: auto; aspect-ratio: 1;
+.deck-rarity .deck-symbol { width: 16px; }
+.deck-slot[data-rarity="Редкая"] .deck-rarity { color: #b5e7ff; }
+.deck-slot strong { font: 400 1.18rem/1.2 var(--title-type); padding-top: 9px; }
+.slot-stats { display: flex; align-items: center; min-height: 32px; gap: 4px; padding: 4px 0 8px; font-size: .89rem; font-weight: 750; color: #f5ebfc; }
+.slot-stats .stat-icon { width: 18px; height: 18px; }
+.slot-stats i + i { margin-left: 10px; }
+#deck-dialog .card-price {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  font: 400 1.1rem/1 var(--title-type); color: #f9e7ff;
 }
-[data-deck-format="experimental"] .deck-slot[data-kind=""] { background: var(--lining); }
-[data-deck-format="experimental"] .deck-slot strong {
-  align-self: end; padding: 4px 1px; background: var(--court); color: var(--ink);
-  font-weight: 650; font-size: clamp(.68rem,1.3vw,.86rem); line-height: 1.1;
+#deck-dialog .card-price .stat-icon {
+  width: 20px; height: 20px; clip-path: none;
+  background: url("../../assets/stat-icons-v1.png") var(--stat-x) var(--stat-y) / 400% 300% no-repeat;
 }
-[data-deck-format="experimental"] .deck-slot .card-price,
-[data-deck-format="experimental"] .collection-card .card-price {
-  position: absolute; inset: 3px auto auto 3px; grid-column: auto;
-  padding: 1px 4px; border: 0; border-radius: 3px; background: #443a50; color: #f2e5ef;
-  font-variant-numeric: tabular-nums;
+.deck-slot .card-price {
+  position: absolute; top: 7px; left: 7px; height: 31px;
+  background: #312042; border: 1px solid #ae82c7; border-radius: 6px; box-shadow: 0 2px #1e173486;
+  padding: 0 8px 0 5px;
 }
-[data-deck-format="experimental"] .deck-slot[aria-pressed="true"],
-[data-deck-format="experimental"] .collection-card[aria-pressed="true"] {
-  background: var(--royal-deep); box-shadow: 0 3px var(--primary-edge);
+.deck-inspect {
+  position: absolute; top: 9px; right: 9px; width: 31px; height: 31px;
+  display: grid; place-items: center; background: #1b172eaa; color: white;
+  box-shadow: inset 0 0 0 1px #ffffff72; border-radius: 50%; text-decoration: none;
 }
-[data-deck-format="experimental"] .deck-slot[aria-pressed="true"]::after,
-[data-deck-format="experimental"] .collection-card[aria-pressed="true"]::after {
-  content: ''; position: absolute; top: 0; left: calc(50% - 5px);
-  border: solid transparent; border-width: 5px 5px 0; border-top-color: var(--ink);
+.deck-inspect .deck-symbol { width: 20px; }
+#deck-collection li { position: relative; }
+#deck-collection .deck-inspect {
+  width: 27px; height: 27px; inset: -6px -4px auto auto;
+  background: #4b405f; box-shadow: inset 0 0 0 1px #ad98c8, 0 1px #111;
 }
-[data-deck-format="experimental"] .choosing-slot .deck-slot { box-shadow: 0 3px var(--hem); }
-[data-deck-format="experimental"] #deck-slot-hint { color: var(--ink); }
-[data-deck-format="experimental"] #deck-remove { min-height: 36px; background: var(--rail); color: var(--ink); }
-[data-deck-format="experimental"] #deck-collection {
-  margin-top: 6px; grid-template-columns: repeat(5,minmax(0,1fr)); gap: clamp(4px,1vw,9px);
+#deck-collection .deck-inspect .deck-symbol { width: 18px; }
+.deck-inspect:hover { background: #272242; box-shadow: inset 0 0 0 2px white; }
+#deck-dialog .vacant-portrait { background: #211e36; }
+.vacant-portrait::before {
+  content: ""; width: 27px; height: 27px; background: #9382ad;
+  clip-path: polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%);
 }
-[data-deck-format="experimental"] .collection-card {
-  position: relative; display: grid; justify-items: center; align-content: end;
-  grid-template: minmax(0,1fr) auto / minmax(0,1fr); gap: 2px; min-height: 90px;
-  padding: 4px 2px; border: 0; border-radius: 4px; background: var(--court-raised); text-align: center;
+.deck-slot:enabled:hover, .collection-card:enabled:hover { background: #473c62; border-color: #ede4ff #978aae #66597b #c3b7dd; }
+#deck-lineup.choosing-slot .deck-slot { border-color: #f6d597 #ae895c #795838 #d3a974; }
+#deck-dialog :is(.deck-slot, .collection-card)[aria-pressed=true] {
+  background: #523951; border-color: #fff0ad #df9b49 #b86a37 #ffcf6e; box-shadow: var(--card-depth);
 }
-[data-deck-format="experimental"] .collection-card > span:nth-child(2) { min-width: 0; }
-[data-deck-format="experimental"] .collection-card .medallion {
-  grid-row: 1; width: clamp(35px,5vw,58px); height: auto; aspect-ratio: 1;
+.deck-slot-actions {
+  min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 6px 0 0; font-size: .89rem; color: var(--library-mute);
 }
-[data-deck-format="experimental"] .collection-card strong { display: block; font-size: clamp(.67rem,1.2vw,.82rem); }
-[data-deck-format="experimental"] .collection-membership { font-size: clamp(.58rem,1vw,.68rem); }
-[data-deck-format="experimental"] .collection-card[data-included="false"][aria-pressed="false"] {
-  background: var(--court-raised); box-shadow: inset 0 -2px var(--primary-edge);
+#deck-slot-hint { display: flex; align-items: center; gap: 8px; margin: 0; color: inherit; }
+#deck-slot-hint .deck-symbol { width: 19px; }
+.deck-edit-tools { display: inline-flex; align-items: center; gap: 8px; }
+#deck-remove, .deck-undo {
+  display: flex; align-items: center; gap: 6px; border: none;
+  min-height: 34px; padding: 5px 9px; border-radius: 6px; font-size: .84rem; font-weight: 600;
+}
+.deck-undo { background: #342b49; color: #e7dcfc; }
+.deck-undo:hover:enabled { background: #4a3f64; }
+.deck-edit-tools .deck-symbol { width: 17px; }
+#deck-remove { border: 0; color: #ffb7b7; box-shadow: none; background: transparent; white-space: nowrap; }
+#deck-remove:hover { background: #523849; }
+.deck-preview:has([aria-pressed=true], .choosing-slot) #deck-slot-hint { color: var(--library-gold); }
+.deck-collection { margin-top: 10px; }
+.deck-collection h3 { margin-bottom: 10px; }
+#deck-collection { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.collection-card {
+  position: relative; border: 1px solid #554969; border-radius: 7px;
+  display: grid; align-items: center; width: 100%; height: 100%; text-align: left;
+  grid-template-columns: auto minmax(0, 1fr); gap: 9px;
+  min-height: 73px; padding: 6px; background: #272139;
+}
+#deck-collection .card-portrait { width: 48px; height: 54px; border: 1px solid; border-color: var(--rim); border-radius: 4px; }
+.collection-card strong { display: block; font-weight: 750; font-size: .88rem; overflow-wrap: anywhere; }
+.collection-membership { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--library-mute); font-size: .76rem; }
+.collection-membership .deck-symbol { width: 13px; }
+.collection-card[data-included=false] { border-color: #af8252 #81583d #614137 #966941; background: #3b2d41; }
+#deck-dialog .deck-save-icon { width: 20px; }
+/* A modal dialog resets the body's selection policy in Chromium. Keep the
+   gesture area inert to text selection without affecting the field guide. */
+#deck-dialog :is(.deck-workspace, .deck-float) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+#deck-dialog :is(.deck-slot, .collection-card) { -webkit-touch-callout: none; }
+#deck-dialog :is(.deck-slot, .collection-card):enabled .card-portrait { touch-action: pinch-zoom; }
+#deck-dialog .deck-slot.deck-drop { border-color: #fff0ad #ffbf53 #df8a33 #ffcf6e; box-shadow: 0 0 0 1px #dc8b40, 0 3px #110e20; background: #513853; }
+#deck-dialog .deck-dragging { opacity: .55; }
+#deck-dialog .deck-float {
+  pointer-events: none; position: fixed; z-index: 8; top: 0; left: 0; width: 82px; height: 94px;
+  border: 2px solid #ffd890; border-radius: 7px; box-shadow: 0 7px #1a102458;
+}
+@media (pointer: fine) {
+  #deck-dialog :is(.deck-slot, .collection-card)[data-kind]:not([data-kind=""]):enabled { cursor: grab; }
+  #deck-dialog:has(.deck-float) * { cursor: grabbing; }
+}
+.collection-card[data-included=false] .collection-membership { color: #ffd58b; }
+#deck-dialog[data-deck-format=classic] .collection-card .card-price { display: none; }
+#deck-dialog .collection-card .card-price { position: static; padding: 0; background: none; }
+.deck-dialog-foot { border-top: 1px solid #4f4566; background: #27213c; }
+#deck-dialog #deck-side { margin: 0; color: var(--library-mute); font-size: .87rem; }
+#deck-dialog #deck-save {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 46px; padding: 8px 22px; border-radius: 6px; border: 1px solid #ffd588;
+  background: var(--library-gold); color: #30182a; box-shadow: inset 0 2px #ffdd95, 0 3px #b86730;
+  white-space: nowrap; font: 400 1rem/1.15 var(--title-type);
+}
+#deck-dialog #deck-save:hover:enabled { background: #ffd37c; }
+#deck-dialog #deck-save:active:enabled { transform: translateY(2px); box-shadow: inset 0 1px #ffe3a6; }
+
+@media (max-height: 720px) {
+  #deck-dialog[open] { --library-gap: 10px; --portrait-h: clamp(94px, 20dvh, 144px); }
+  .deck-option, .deck-kingdom { min-height: 33px; }
+  .deck-preview .panel-head, .deck-collection h3 { margin-bottom: 7px; }
+  .deck-collection { margin-top: 4px; }
+  .deck-slot-actions { min-height: 37px; }
+  .deck-slot strong { padding-top: 6px; font-size: 1.03rem; }
+  .slot-stats { min-height: 27px; padding-block: 3px 6px; }
+  .collection-card { min-height: 61px; }
+  #deck-collection .card-portrait { height: 48px; }
+  #deck-dialog #deck-save { min-height: 40px; }
+}
+@media (max-width: 920px) {
+  #deck-dialog[open] { --library-gutter: 14px; }
+  .deck-option, .deck-kingdom { padding-inline: 9px; }
+  #deck-dialog[data-deck-format=classic] .collection-card { display: flex; align-items: center; flex-direction: column; text-align: center; gap: 4px; }
+  #deck-dialog[data-deck-format=classic] #deck-collection .card-portrait { width: 100%; height: 65px; }
+  #deck-dialog[data-deck-format=classic] .collection-card .muster-portrait { width: 64px; }
+  .deck-format-picker summary span { display: none; }
+  .deck-slot strong { font-size: 1rem; }
+  .slot-stats { font-size: .8rem; }
+  .slot-stats i + i { margin-left: 4px; }
+}
+@media (max-width: 730px) {
+  #deck-dialog[open] {
+    --library-height: calc(100dvh - 16px); --library-gap: 10px; --library-gutter: 11px;
+    --portrait-h: clamp(86px, 19vw, 132px); width: calc(100% - 12px);
+  }
+  #deck-dialog .deck-dialog-head { gap: 5px; }
+  .deck-format-picker summary { padding: 0 6px; }
+  .deck-format-picker summary::after { display: none; }
+  #deck-dialog #deck-close { min-width: 36px; min-height: 36px; }
+  .guide-tabs button { min-height: 51px; font-size: .94rem; }
+  .deck-controls { justify-content: center; gap: 6px; }
+  #deck-options { margin: 0; }
+  .deck-kingdom, .deck-option { min-height: 32px; padding: 3px 8px; font-size: .8rem; }
+  .deck-kingdom .insignia { width: 19px; height: 19px; }
+  .deck-workspace h3 { font-size: 1rem; }
+  #deck-feedback, #deck-average { font-size: .8rem; }
+  .deck-slot strong { font-size: .91rem; }
+  #deck-dialog .deck-slot .card-price { top: 3px; left: 3px; height: 25px; padding: 0 4px 0 2px; font-size: .88rem; }
+  #deck-dialog .deck-slot .card-price .stat-icon { width: 15px; height: 15px; }
+  .deck-inspect { width: 26px; height: 26px; right: 5px; top: 5px; }
+  .deck-slot-actions, #deck-dialog #deck-side { font-size: .8rem; }
+  .slot-stats { gap: 2px; font-size: .76rem; }
+  .slot-stats .stat-icon { width: 15px; height: 15px; }
+  #deck-dialog #deck-save { padding-inline: 12px; font-size: .91rem; min-height: 41px; }
+  #deck-collection { gap: 6px; }
+  .collection-card strong { font-size: .78rem; }
+  .collection-membership { font-size: .72rem; }
+}
+@media (max-width: 570px) {
+  #deck-dialog .deck-library-bar { gap: 3px; }
+  #deck-options, #deck-owner, #deck-player { width: 100%; }
+  .deck-kingdom, .deck-option { flex: 1 1 auto; padding-inline: 3px; }
+  .deck-option { white-space: nowrap; }
+  .guide-tabs { gap: 11px; }
+  .guide-tabs button { font-size: .84rem; }
+  #deck-lineup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #deck-dialog[data-deck-format=classic] #deck-collection { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .deck-slot strong { padding-top: 5px; }
+  .slot-stats { min-height: 23px; padding-block: 3px 5px; }
+  .deck-slot-actions { min-height: 38px; }
+  #deck-remove { white-space: normal; }
+  #deck-dialog #deck-side { font-size: .71rem; }
+}
+@media (max-width: 390px) {
+  .guide-tabs button { font-size: .76rem; }
+  .deck-option { font-size: .73rem; }
+  #deck-dialog #deck-save { font-size: .8rem; padding-inline: 8px; }
+}
+@media (max-width: 570px) and (max-height: 760px) {
+  #deck-dialog[data-deck-format=classic] .deck-slot {
+    grid-template-columns: 34% 1fr;
+    grid-template-rows: auto auto auto;
+    justify-items: start;
+    column-gap: 5px;
+    min-height: 85px;
+  }
+  #deck-dialog[data-deck-format=classic] .deck-slot .medallion {
+    grid-row: 1 / 4; grid-column: 1; height: 100%; aspect-ratio: auto;
+  }
+  #deck-dialog[data-deck-format=classic] .deck-slot .card-price { position: static; grid-row: 1; grid-column: 2; background: none; border: 0; box-shadow: none; padding: 0; }
+  #deck-dialog[data-deck-format=classic] .deck-slot strong { grid-row: 2; grid-column: 2; font-size: clamp(10px, 3.1vw, 14px); padding: 0; }
+  #deck-dialog[data-deck-format=classic] .slot-stats { font-size: clamp(10px, 2.8vw, 13px); }
+  #deck-dialog[data-deck-format=classic] .slot-stats .stat-icon { width: 13px; height: 13px; }
+  #deck-dialog[data-deck-format=classic] .deck-inspect { width: 24px; height: 24px; }
+  #deck-dialog[data-deck-format=classic] .deck-inspect::before { font-size: .85rem; }
+  #deck-dialog[data-deck-format=classic] #deck-collection .card-portrait { height: 51px; }
+  #deck-dialog[data-deck-format=classic] .collection-card .muster-portrait { width: 50px; }
+}
+/* The portrait atlas shares the original five columns. Rows 0–3 idle,
+   4–11 perform one character-specific gesture, with no looping attack. */
+@keyframes deck-idle {
+  from { background-position-y: 0%; }
+  to { background-position-y: 36.363636%; }
+}
+@keyframes deck-gesture {
+  from { background-position-y: 36.363636%; }
+  to { background-position-y: 109.090909%; }
+}
+@keyframes deck-enter {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-deck-format="experimental"] :is(.deck-slot,.collection-card) { transition: transform .13s ease-out, background-color .13s; }
-  [data-deck-format="experimental"] :is(.deck-slot,.collection-card)[aria-pressed="true"] { transform: translateY(-2px); }
+  html:not([data-reduced-motion]) #deck-dialog[open] {
+    animation: deck-enter 170ms ease-out;
+  }
+  html:not([data-reduced-motion]) #deck-dialog :is(.deck-slot, .guide-portrait, .collection-card) .muster-portrait:not(.guard-portrait) {
+    background-image: url("../../assets/deck-gestures.png");
+    background-size: 500% 1200%;
+    background-position-y: 0%;
+  }
+  html:not([data-reduced-motion]) #deck-dialog :is(.deck-slot, .guide-portrait) .muster-portrait {
+    animation: deck-idle 2.8s steps(4,end) infinite;
+  }
+  html:not([data-reduced-motion]) #deck-lineup li:nth-child(2n) .deck-slot .muster-portrait { animation-delay: -.85s; }
+  html:not([data-reduced-motion]) #deck-lineup li:nth-child(3) .deck-slot .muster-portrait { animation-delay: -1.5s; }
+  html:not([data-reduced-motion]) #deck-dialog :is(.deck-slot, .collection-card):is(:hover:enabled, :focus-visible, [aria-pressed=true]) .muster-portrait,
+  html:not([data-reduced-motion]) #deck-dialog .guide-stage:hover .muster-portrait {
+    animation: deck-gesture .69s steps(8,end);
+  }
+  html:not([data-reduced-motion]) #deck-dialog :is(.guide-index-button, .deck-kingdom, .deck-slot, .collection-card, .deck-inspect, .deck-option, .deck-symbol) {
+    transition: background-color 130ms ease-out, border-color 130ms ease-out, translate 130ms ease-out;
+  }
+  html:not([data-reduced-motion]) :is(.guide-abilities li, .guide-index-button, [data-deck-format=classic] :is(.deck-slot, .collection-card)) { animation: deck-enter 180ms ease-out; }
+  html:not([data-reduced-motion]) #deck-dialog[data-deck-format=classic] :is(.deck-slot, .collection-card):is(:hover:enabled, [aria-pressed=true]) { translate: 0 -3px; }
+  html:not([data-reduced-motion]) #deck-dialog :is(button, label, a, summary):hover .deck-symbol { translate: 0 -2px; }
+  html:not([data-reduced-motion]) #deck-dialog .deck-slot:active { translate: 0; }
 }
-@media (max-height: 720px) and (min-width: 780px) {
-  #deck-dialog { padding-block: 12px; }
-  #deck-dialog .deck-dialog-head > div { display: flex; align-items: center; gap: 18px; min-height: 40px; }
-  #deck-dialog #deck-menu-title { font-size: 1.75rem; }
-  #deck-dialog #deck-side { margin: 0; }
-  #deck-dialog :is(.deck-dialog-head,.deck-controls,.deck-library-bar) { margin-bottom: 7px; }
-  #deck-dialog .deck-workspace { gap: 8px; }
-  #deck-dialog .deck-preview { padding-block: 6px; }
-  #deck-dialog .deck-slot { aspect-ratio: auto; height: 96px; }
-  #deck-dialog .deck-slot .medallion { width: 66px; }
-  #deck-dialog .deck-slot-actions { margin-top: 5px; }
-  #deck-dialog[data-deck-format="experimental"] .collection-card { min-height: 76px; }
-  [data-deck-format="experimental"] .collection-card .medallion { width: 36px; }
-  #deck-dialog .deck-dialog-foot { margin-top: 9px; padding-top: 8px; }
+@media (max-width: 1000px), (max-height: 720px) {
+  .deck-rarity { font-size: 0; padding: 2px; }
+  .deck-rarity .deck-symbol { width: 19px; }
 }
-@media (max-width:540px) {
-  .deck-library-bar { flex-wrap: wrap; gap: 3px; align-items: center; }
-  .deck-library-bar .guide-tabs { flex: 1 1 auto; }
-  .deck-library-bar .guide-tabs button { min-height: 44px; padding-inline: 6px; }
-  .deck-format-picker { margin-inline-start: auto; }
-  .deck-format-picker summary { min-height: 44px; gap: 2px; padding-inline: 3px; font-size: .75rem; }
-  [data-deck-format="experimental"] .deck-preview { padding: 7px; }
-  [data-deck-format="experimental"] .deck-lineup { padding: 5px 4px 7px; }
-  [data-deck-format="experimental"] .deck-slot { aspect-ratio: .8; }
-  [data-deck-format="experimental"] .deck-slot .medallion { width: 90%; }
-  [data-deck-format="experimental"] #deck-collection { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  [data-deck-format="experimental"] .collection-card { min-height: 67px; padding: 2px; }
+@media (max-width: 920px) {
+  #deck-options .deck-symbol { width: 18px; }
+  .guide-tabs .deck-symbol { width: 23px; }
+  .deck-option, .deck-kingdom { font-size: .82rem; }
+  #deck-dialog[data-deck-format=classic] .collection-membership { justify-content: center; }
+  #deck-collection .deck-inspect { width: 24px; height: 24px; }
 }
-@media (max-width: 460px) {
-  #deck-dialog .deck-lineup { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  #deck-dialog .deck-slot { aspect-ratio: auto; height: 108px; }
-  #deck-dialog .deck-slot .medallion { width: 78px; }
-  #deck-dialog #deck-save { min-width: 0; font-size: .8rem; padding-inline: 8px; }
-  #deck-dialog #deck-feedback { flex: 1; min-width: 6ch; }
+@media (max-width: 730px) {
+  #deck-slot-actions { font-size: .77rem; }
+  #deck-slot-hint .deck-symbol { display: none; }
+  #deck-remove, .deck-undo { font-size: 0; padding: 3px; min-width: 34px; justify-content: center; gap: 0; }
+  .deck-edit-tools .deck-symbol { width: 21px; }
+  .deck-option, .deck-kingdom { gap: 4px; }
+  .guide-tabs button { gap: 5px; }
+  #deck-save .deck-symbol { display: none; }
+}
+@media (max-width: 570px) {
+  #deck-options .deck-symbol, .guide-tabs .deck-symbol { display: none; }
+  #deck-dialog .collection-membership { margin-top: 1px; }
+}
+@media (max-width: 570px) and (max-height: 760px) {
+  #deck-dialog[data-deck-format=classic] .deck-slot .card-portrait::before,
+  #deck-dialog[data-deck-format=classic] .deck-rarity { display: none; }
+}
+@media (max-height: 475px) {
+  #deck-editor-panel { display: block; overflow: auto; }
+  .deck-workspace { overflow: visible; }
 }

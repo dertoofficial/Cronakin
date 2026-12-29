@@ -1,15 +1,26 @@
-:root .sprite[data-kind="spear"],
-:root .sprite[data-kind="spear"][data-motion] {
-  background: url("../../assets/spearman-animations-v2.webp") no-repeat 0 var(--spear-row,var(--spear-idle-row)) / 600% 2100%;
+:root .sprite:is([data-kind="spear"],[data-kind="guard"]),
+:root .sprite:is([data-kind="spear"],[data-kind="guard"])[data-motion] {
+  background: var(--actor-sheet, url("../../assets/spearman-animations-v2.webp")) no-repeat 0 var(--spear-row,var(--rest-row,var(--spear-idle-row))) / 600% 2100%;
   animation: none;
 }
+.sprite[data-kind="guard"] { --actor-sheet:url("../../assets/guard-frames.png"); }
+.sprite[data-kind="guard"][data-broken="true"] { --rest-row:calc(var(--spear-idle-row) + 20%); }
+.piece.wooden-shield::after { display:none; }
+.fallen-helm {
+  position:absolute; width:1.05%; aspect-ratio:17/14; pointer-events:none; opacity:.34;
+  translate:-50% -50%; rotate:24deg; image-rendering:pixelated;
+  background:url("../../assets/guard-helm.png") center / contain no-repeat;
+}
+.ui-icon[data-icon="shieldThrow"] {
+  background: url("../../assets/guard-shield.png") center / contain no-repeat; image-rendering:pixelated;
+}
 .board-preview[data-action="vault"] { color: #caede7; }
-.sprite[data-kind="spear"][data-flip="true"] { scale: -1 1; }
+.sprite:is([data-kind="spear"],[data-kind="guard"])[data-flip="true"] { scale: -1 1; }
 #skills .ui-icon[data-icon="vault"] { --row: 1; }
 
 @media (prefers-reduced-motion: no-preference) {
-  #map-objects .sprite[data-kind="spear"] { animation: spear-motion 1.6s step-end infinite; }
-  #map-objects .sprite[data-kind="spear"][data-spear-motion] { animation: spear-motion var(--spear-duration) step-end both; }
+  #map-objects .sprite:is([data-kind="spear"],[data-kind="guard"]) { animation: spear-motion 1.6s step-end infinite; }
+  #map-objects .sprite:is([data-kind="spear"],[data-kind="guard"])[data-spear-motion] { animation: spear-motion var(--spear-duration) step-end both; }
   @keyframes spear-motion {
     0% { background-position-x: 0; }
     16.67% { background-position-x: 20%; }

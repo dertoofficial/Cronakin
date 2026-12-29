@@ -2,6 +2,7 @@ node_modules/
 dist/
 screenshots/
 matches/
+/logs/
 __pycache__/
 *.pyc
 *.log

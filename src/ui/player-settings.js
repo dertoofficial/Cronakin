@@ -16,11 +16,46 @@ export const motionPreference = {
 
 function setupScreenshots() {
   const toast = document.querySelector('#shot-toast');
+  const previews = document.querySelector('#player-shot-preview');
+  previews.checked = read('shotPreview') !== 'false';
+  previews.addEventListener('change', () => {
+    write('shotPreview', previews.checked);
+    if (!previews.checked) for (const image of toast.querySelectorAll('img')) image.remove();
+  });
   let capturing = false, directory;
+  const pending = [];
+  const timers = new Map();
+  function dismiss(card) {
+    timers.delete(card);
+    card.remove();
+    present();
+  }
+  function present() {
+    if (document.hidden) return;
+    // Give each result its own visible time, even when a burst is taller than
+    // the screen. A resize can move the newest items back into the queue.
+    if (pending.length && !toast.matches(':popover-open')) toast.showPopover();
+    while (pending.length && toast.childElementCount < 4) {
+      const card = pending.shift();
+      if (!previews.checked) card.querySelector('img')?.remove();
+      toast.append(card);
+      timers.set(card, setTimeout(() => dismiss(card), 4600));
+    }
+    while (toast.childElementCount > 1 && toast.scrollHeight > toast.clientHeight + 1) {
+      const card = toast.lastElementChild;
+      clearTimeout(timers.get(card));
+      timers.delete(card);
+      card.remove();
+      pending.unshift(card);
+    }
+    if (!toast.childElementCount) toast.hidePopover();
+  }
+  window.addEventListener('resize', () => { if (toast.childElementCount) present(); });
+  document.addEventListener('visibilitychange', present);
   function notify({ filename, directory: folder, preview: thumbnail, error }) {
     const card = document.createElement('div');
     card.className = 'shot-item';
-    if (thumbnail) {
+    if (thumbnail && previews.checked) {
       const preview = document.createElement('img');
       preview.src = thumbnail;
       preview.alt = '';
@@ -32,13 +67,9 @@ function setupScreenshots() {
     if (folder) detail.title = folder;
     copy.append(title, detail);
     card.append(copy);
-    toast.prepend(card);
-    toast.showPopover();
+    pending.push(card);
+    present();
     if (!error) playSound('screenshot');
-    setTimeout(() => {
-      card.remove();
-      if (!toast.childElementCount) toast.hidePopover();
-    }, 4600);
   }
   desktop?.onScreenshot(notify);
   const directoryButton = document.querySelector('#shot-directory');
@@ -74,7 +105,7 @@ function setupScreenshots() {
       canvas.getContext('2d').drawImage(video, 0, 0);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('empty capture');
-      const filename = 'kingdom-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
+      const filename = 'cronakin-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
       if (directory) {
         const file = await directory.getFileHandle(filename, { create: true });
         const writer = await file.createWritable();
@@ -119,14 +150,16 @@ export function setupPlayerSettings() {
   const contrast = document.querySelector('#player-contrast');
   const fullscreen = document.querySelector('#player-fullscreen');
   const notice = document.querySelector('#settings-notice');
+  let reduceMotion = read('motion') === 'true';
   function applyMotion() {
-    motion.checked = read('motion') === 'true' || systemMotion.matches;
+    motion.checked = reduceMotion || systemMotion.matches;
     motion.disabled = systemMotion.matches;
+    motion.closest('label').title = systemMotion.matches ? 'Сокращение анимаций включено в настройках системы.' : '';
     root.toggleAttribute('data-reduced-motion', motion.checked);
   }
   applyMotion();
   systemMotion.addEventListener('change', applyMotion);
-  motion.addEventListener('change', () => { write('motion', motion.checked); applyMotion(); });
+  motion.addEventListener('change', () => { reduceMotion = motion.checked; write('motion', reduceMotion); applyMotion(); });
   contrast.checked = read('contrast') === 'true';
   root.toggleAttribute('data-panel-contrast', contrast.checked);
   contrast.addEventListener('change', () => {
@@ -152,9 +185,10 @@ export function setupPlayerSettings() {
     }
   });
   const journal = document.querySelector('#changelog');
-  for (const release of releases) {
-    const entry = document.createElement('section');
-    const version = document.createElement('small'), title = document.createElement('h3'), list = document.createElement('ul');
+  for (const [index, release] of releases.entries()) {
+    const entry = document.createElement('details'), heading = document.createElement('summary');
+    entry.open = index === 0;
+    const version = document.createElement('small'), title = document.createElement('strong'), list = document.createElement('ul');
     version.textContent = release.version;
     title.textContent = release.title;
     for (const change of release.changes) {
@@ -162,7 +196,8 @@ export function setupPlayerSettings() {
       item.textContent = change;
       list.append(item);
     }
-    entry.append(version, title, list);
+    heading.append(version, title);
+    entry.append(heading, list);
     journal.querySelector('#journal-entries').append(entry);
   }
   document.querySelectorAll('[data-changelog]').forEach(button => button.addEventListener('click', () => journal.showModal()));

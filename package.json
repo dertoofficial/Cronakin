@@ -9,15 +9,18 @@
     "type": "git",
     "url": "git+https://github.com/dertoofficial/Cronakin.git"
   },
-  "version": "1.0.0-beta.4",
+  "version": "1.0.0-beta.5",
   "private": true,
   "type": "module",
   "main": "desktop.mjs",
   "scripts": {
     "start": "node serve.mjs",
     "desktop": "electron .",
+    "dev": "electron . --developer",
     "site:build": "node tools/build-site.mjs",
     "beta:win": "node tools/package-beta.mjs",
+    "beta:dev": "node tools/package-beta.mjs --developer",
+    "balance": "node tools/balance-check.mjs",
     "installer:win": "node tools/package-beta.mjs --installer",
     "test": "node --test"
   },

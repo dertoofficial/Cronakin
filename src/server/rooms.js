@@ -1,15 +1,17 @@
+import { advanceClock, clockAfter, turnSeconds } from './clock.js';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyCommand, createMatch } from '../game/match.js';
 import { size, wallOwner } from '../map/board.js';
+import { visibleEstates } from '../game/infrastructure.js';
 import { visibleTerrain } from '../map/terrain.js';
 
 const lifetime = 12 * 60 * 60 * 1000;
 const capacity = 100;
 const roomCode = /^[A-F0-9]{10}$/;
-const actionTypes = new Set(['summon', 'move', 'climb', 'attack', 'counterattack', 'ability', 'end', 'deck', 'research', 'surrender']);
+const actionTypes = new Set(['estate', 'summon', 'move', 'climb', 'attack', 'counterattack', 'ability', 'end', 'deck', 'research', 'surrender']);
 const key = () => randomBytes(24).toString('hex');
 
 const previousPresets = {
@@ -65,6 +67,7 @@ function reply(response, status, body) {
   response.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    'X-Cronakin-Time': String(Date.now()),
   }).end(JSON.stringify(body));
 }
 
@@ -85,8 +88,11 @@ function snapshot(room, player) {
     code: room.code,
     player,
     revision: room.revision,
+    turnSeconds: turnSeconds(room.turnSeconds),
+    inactive: room.inactive ?? [0, 0],
+    deadline: room.match.winner === null ? room.deadline : null,
     ready: Boolean(room.started || room.tokens[1]),
-    match: { ...match, terrain: visibleTerrain(terrain) },
+    match: { ...match, estates: visibleEstates(match, player), terrain: visibleTerrain(terrain) },
   };
 }
 
@@ -146,7 +152,7 @@ export async function handleRooms(request, response, path, options) {
     const deck = startingDeck(createMatch(randomInt(2 ** 32)), 0, body);
     if (!deck.ok) return reply(response, 422, { message: deck.message });
     const room = {
-      code, tokens: [key(), null], revision: 0,
+      code, tokens: [key(), null], revision: 0, turnSeconds: turnSeconds(body.turnSeconds),
       match: deck.state, touchedAt: now,
     };
     commit(room);
@@ -160,12 +166,18 @@ export async function handleRooms(request, response, path, options) {
   if (api !== 'api' || collection !== 'rooms' || !roomCode.test(code ?? '') || extra !== undefined) {
     return reply(response, 404, { message: 'Проверь код комнаты.' });
   }
-  let room = rooms.get(code);
+  const currentRoom = () => {
+    const saved = rooms.get(code);
+    const updated = advanceClock(saved, Date.now());
+    if (updated !== saved) commit(updated);
+    return updated;
+  };
+  let room = currentRoom();
   if (!room) return reply(response, 404, { message: 'Комната не найдена. Попроси новую ссылку.' });
 
   if (operation === 'join' && method === 'POST') {
     const body = await jsonBody(request);
-    room = rooms.get(code);
+    room = currentRoom();
     if (!room) return reply(response, 404, { message: 'Комната закрыта.' });
     const player = findPlayer(request, room);
     if (player !== -1) return reply(response, 200, { ...snapshot(room, player), token: room.tokens[player] });
@@ -173,6 +185,7 @@ export async function handleRooms(request, response, path, options) {
     const deck = startingDeck(room.match, 1, body);
     if (!deck.ok) return reply(response, 422, { message: deck.message });
     room = { ...room, match: deck.state, started: true, tokens: [room.tokens[0], key()], touchedAt: now, revision: room.revision + 1 };
+    room = advanceClock(room, Date.now());
     commit(room);
     return reply(response, 200, { ...snapshot(room, 1), token: room.tokens[1] });
   }
@@ -199,7 +212,7 @@ export async function handleRooms(request, response, path, options) {
   if (!body || !Number.isSafeInteger(body.revision) || !actionTypes.has(body.command?.type)) {
     return reply(response, 400, { message: 'Не удалось прочитать действие.' });
   }
-  room = rooms.get(code);
+  room = currentRoom();
   if (!room) return reply(response, 404, { message: 'Комната не найдена.' });
   if (findPlayer(request, room) !== player) return reply(response, 403, { message: 'Ты вышел из комнаты.' });
   const requestId = typeof body.id === 'string' && /^[0-9a-f]{32}$/.test(body.id) ? body.id : null;
@@ -220,7 +233,7 @@ export async function handleRooms(request, response, path, options) {
   if (!result.ok) return reply(response, 422, { message: result.message });
   const lastRequests = [...(room.lastRequests ?? [null, null])];
   lastRequests[player] = requestId;
-  room = { ...room, match: result.state, revision: room.revision + 1, lastRequests, touchedAt: now };
+  room = { ...room, ...clockAfter(room, result.state, Date.now()), match: result.state, revision: room.revision + 1, lastRequests, touchedAt: now };
   commit(room);
   return reply(response, 200, snapshot(room, player));
 }

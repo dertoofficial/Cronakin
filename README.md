@@ -4,14 +4,14 @@
 
 <p align="center">
   <strong><a href="https://dertoofficial.github.io/Cronakin/game/#tutorial">Пройти обучение в браузере</a></strong> &#160; · &#160;
-  <strong><a href="https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.4/Cronakin-1.0.0-beta.4-Setup.exe">Скачать для Windows</a></strong> &#160; · &#160;
+  <strong><a href="https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.5/Cronakin-1.0.0-beta.5-Setup.exe">Скачать для Windows</a></strong> &#160; · &#160;
   <a href="https://dertoofficial.github.io/Cronakin/">Сайт</a> &#160; · &#160;
   <a href="https://github.com/dertoofficial/Cronakin/releases">Все версии</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/dertoofficial/Cronakin/actions/workflows/checks.yml"><img alt="Проверки" src="https://github.com/dertoofficial/Cronakin/actions/workflows/checks.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/dertoofficial/Cronakin/releases/tag/v1.0.0-beta.4"><img alt="Версия" src="https://img.shields.io/github/v/release/dertoofficial/Cronakin?include_prereleases&amp;label=beta&amp;color=7658bc"></a>
+  <a href="https://github.com/dertoofficial/Cronakin/releases/tag/v1.0.0-beta.5"><img alt="Версия" src="https://img.shields.io/github/v/release/dertoofficial/Cronakin?include_prereleases&amp;label=beta&amp;color=7658bc"></a>
 </p>
 
 ## Cronakin
@@ -23,17 +23,17 @@
 | Как играть | Что открыть |
 | --- | --- |
 | Обучение в браузере | [Браузерная демоверсия](https://dertoofficial.github.io/Cronakin/game/#tutorial) |
-| Бесплатная полная версия для Windows x64 | [Установщик EXE](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.4/Cronakin-1.0.0-beta.4-Setup.exe) или [переносная версия ZIP](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.4/Cronakin-1.0.0-beta.4-win-x64.zip) |
+| Бесплатная полная версия для Windows x64 | [Установщик EXE](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.5/Cronakin-1.0.0-beta.5-Setup.exe) или [переносная версия ZIP](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.5/Cronakin-1.0.0-beta.5-win-x64.zip) |
 | На двух устройствах | [Запуск сервера для сетевых комнат](#сетевые-комнаты) |
 
-После установки откройте **Cronakin** из меню «Пуск». Если скачали ZIP, распакуйте всю папку и запустите `Cronakin.exe`. [Контрольные суммы SHA-256](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.4/SHA256SUMS.txt)
+После установки откройте **Cronakin** из меню «Пуск». Если скачали ZIP, распакуйте всю папку и запустите `Cronakin.exe`. [Контрольные суммы SHA-256](https://github.com/dertoofficial/Cronakin/releases/download/v1.0.0-beta.5/SHA256SUMS.txt)
 
 ### Первый матч
 
 1. Выберите колоду в главном меню. В первом раунде оба игрока расставляют бойцов и открывают технологии.
 2. Перетащите карту на подсвеченную клетку. Шахтёры занимают рабочие места и приносят ману в начале хода.
 3. Со второго раунда каждый боец может шагнуть или атаковать. Нажмите **F**, чтобы перейти к следующему бойцу.
-4. Разрушьте стену и займите центральную клетку тронного зала. С 21-го раунда стены теряют по 1 HP за раунд. Матч длится до 40 раундов.
+4. Разрушьте стену и займите центральную клетку тронного зала. С 21-го раунда стены теряют по 1 HP за раунд. За удержание чужой половины начисляются очки контроля. Они решают исход после 40 раундов, если трон не взят. На завершение начатого захвата даётся до двух дополнительных раундов.
 
 [Свод правил](<txt/document/Кодекс королевств.md>) · [Карточки бойцов](https://dertoofficial.github.io/Cronakin/#army)
 

@@ -3,8 +3,9 @@ const portraitColumns = ['sword', 'bow', 'potion', 'miner', 'spear'];
 export function unitIcon(kind) {
   const node = document.createElement('span');
   node.className = 'muster-portrait';
+  if (kind === 'guard') node.classList.add('guard-portrait');
   node.setAttribute('aria-hidden', 'true');
-  node.style.backgroundPositionX = (portraitColumns.indexOf(kind) * 100 / (portraitColumns.length - 1)) + '%';
+  if (kind !== 'guard') node.style.backgroundPositionX = (portraitColumns.indexOf(kind) * 100 / (portraitColumns.length - 1)) + '%';
   return node;
 }
 

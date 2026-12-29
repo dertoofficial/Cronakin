@@ -16,6 +16,7 @@ async function request(path, { method = 'GET', token, body } = {}) {
   let data;
   try { data = await response.json(); }
   catch { throw new Error('Игра пока не отвечает. Проверь подключение.'); }
+  if (data.deadline) data.localDeadline = performance.now() + data.deadline - Number(response.headers.get('X-Cronakin-Time') || Date.now());
   return { ...data, ok: response.ok, status: response.status };
 }
 
@@ -134,7 +135,7 @@ export function initRooms(onUpdate, { onPlay } = {}) {
       : room.ready ? 'Оба места заняты' : localOnly ? 'Только на этом устройстве' : 'Ждём друга';
     connection.textContent = room.expired ? 'Выйди из этой комнаты и создай новую.'
       : !room.connected ? 'Восстанавливаем связь с комнатой.'
-      : room.ready ? 'Ты играешь за ' + factions[room.player] + '. Можно перейти к полю боя.'
+      : room.ready ? 'Ты играешь за ' + factions[room.player] + '. На ход ' + (room.turnSeconds / 60) + ' мин, на ответ — 15 с. Три пропуска по таймеру без действий подряд означают поражение.'
       : localOnly ? 'Выйди из комнаты, чтобы играть на одном экране. Для сетевого матча откройте общий сервер Cronakin.'
       : 'Скопируй приглашение и отправь его другу.';
     share.hidden = room.player !== 0 || room.expired || localOnly;
@@ -142,7 +143,28 @@ export function initRooms(onUpdate, { onPlay } = {}) {
     codeValue.value = share.hidden ? '' : room.code;
   }
 
+  const clock = document.querySelector('#turn-clock');
+  const counterClock = document.querySelector('#counter-clock');
+  function showClock() {
+    if (!clock || !counterClock) return;
+    const active = room?.localDeadline && room.match?.winner === null;
+    const pending = active && room.match.pendingCounterattack;
+    clock.hidden = !active;
+    counterClock.hidden = !pending;
+    if (!active) return;
+    const seconds = Math.max(0, Math.ceil((room.localDeadline - performance.now()) / 1000));
+    const side = pending?.owner ?? room.match.turn;
+    const misses = room.inactive?.[side] ?? 0;
+    const text = (pending ? 'Ответ ' : '') + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+      + (!pending && misses ? ' · пропуски ' + misses + '/3' : '');
+    if (clock.textContent !== text) clock.textContent = text;
+    if (pending) counterClock.textContent = 'Автопропуск через ' + seconds + ' с';
+    clock.classList.toggle('urgent', seconds <= 10);
+  }
+  setInterval(showClock, 250);
+
   function publish() {
+    showClock();
     show();
     onUpdate(room ? { ...room, token: undefined, localOnly: !invitationOrigin() } : null);
   }
@@ -159,6 +181,9 @@ export function initRooms(onUpdate, { onPlay } = {}) {
     room.connected = true;
     if (data.revision >= room.revision) {
       room.revision = data.revision;
+      room.localDeadline = data.localDeadline;
+      room.inactive = data.inactive;
+      room.turnSeconds = data.turnSeconds;
       room.ready = data.ready;
       room.match = data.match;
     }
@@ -220,7 +245,7 @@ export function initRooms(onUpdate, { onPlay } = {}) {
       const ticket = code ? loadTicket(code) : null;
       const suffix = code ? '/' + code + '/join' : '';
       const data = await request('/api/rooms' + suffix, { method: 'POST', token: ticket?.token,
-        body: { deck: savedLocalDeck(0) ?? undefined } });
+        body: { deck: savedLocalDeck(0) ?? undefined, turnSeconds: Number(document.querySelector('#room-duration')?.value) } });
       if (!data.ok) {
         say(data.message, true);
         return;

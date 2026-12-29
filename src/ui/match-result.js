@@ -1,6 +1,6 @@
 import { cellKey, thrones } from '../map/board.js';
 import { units } from '../data/units.js';
-import { lastRound, roundNumber } from '../game/match.js';
+import { roundNumber } from '../game/match.js';
 import { playSound } from './sound.js';
 
 const sides = ['Синие', 'Красные'];
@@ -8,10 +8,10 @@ const sides = ['Синие', 'Красные'];
 function describeResult(match) {
   const side = match.winner;
   if (match.resultReason === 'surrender') return sides[1 - side] + ' сложили оружие.';
+  if (match.resultReason === 'timeout') return sides[1 - side] + ' трижды подряд пропустили ход по таймеру.';
   if (match.resultReason === 'round-limit') {
-    if (side === 'draw') return 'После ' + lastRound + ' раундов удержание трона и урон стенам равны.';
-    const reason = match.holds[0] === match.holds[1] ? 'нанесли больше урона стене' : 'дольше удерживали вражеский трон';
-    return 'По итогам ' + lastRound + ' раундов ' + sides[side].toLowerCase() + ' ' + reason + '.';
+    if (side === 'draw') return 'Обе стороны набрали поровну очков за контроль поля.';
+    return sides[side] + ' набрали больше очков за контроль поля.';
   }
   const throne = thrones[1 - side];
   const holder = match.units.find(unit => unit.x === throne.x && unit.y === throne.y && unit.owner === side);
@@ -19,20 +19,31 @@ function describeResult(match) {
 }
 
 function resultNumbers(match) {
-  const row = (name, value) => {
-    const group = document.createElement('div'), key = document.createElement('dt'), data = document.createElement('dd');
+  const row = (name, values) => {
+    const group = document.createElement('div'), key = document.createElement('dt');
     key.textContent = name;
-    data.textContent = value;
-    group.append(key, data);
+    group.append(key);
+    for (const [side, value] of values.entries()) {
+      const data = document.createElement('dd');
+      if (values !== sides) {
+        const team = document.createElement('span');
+        team.className = 'screen-reader';
+        team.textContent = sides[side] + ' ';
+        data.append(team);
+      }
+      data.append(String(value));
+      group.append(data);
+    }
     return group;
   };
-  const compare = values => [0, 1].map(i => sides[i] + ' ' + values[i]).join(' · ');
   return [
-    row('Раунд', roundNumber(match)),
-    ...(match.breachedAt ? [row('Падение стен, раунд', compare(match.breachedAt.map(round => round ?? '—')))] : []),
-    row('Урон стенам', compare(match.wallDamage ?? [0, 0])),
-    row('Удержание трона', compare(match.holds.map(count => count + '/3'))),
-    row('Бойцов на поле', compare([0, 1].map(i => match.units.filter(u => u.owner === i && !units[u.kind].passive).length))),
+    row('Раунд ' + roundNumber(match), sides),
+    row('Контроль поля', match.territory ?? [0, 0]),
+    row('Урон чужой стене', match.wallDamage ?? [0, 0]),
+    ...(match.breachedAt ? [row('Своя стена пала в раунде', match.breachedAt.map(round => round ?? '—'))] : []),
+    row('Удержание трона', match.holds.map(count => count + '/3')),
+    row('Бойцов на поле', [0, 1].map(i => match.units.filter(u => u.owner === i && !units[u.kind].passive).length)),
+    row('Открытий в древе', [0, 1].map(i => match.research?.[i]?.length ?? 0)),
   ];
 }
 

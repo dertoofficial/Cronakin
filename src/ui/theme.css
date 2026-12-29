@@ -13,30 +13,38 @@
 /* Shared court colours. Faction colours identify players, violet is reserved for mana. */
 :root {
   --title-type: Russo, system-ui, sans-serif;
-  --court: #202337;
-  --court-deep: #151728;
-  --court-raised: #30354b;
+  --court: #211c36;
+  --court-deep: #141225;
+  --court-raised: #342c4d;
   --surface: var(--court);
   --surface-light: var(--court-raised);
   --surface-inset: var(--court-deep);
   --royal: #405edd;
   --royal-deep: #2d4099;
   --iron: var(--court);
-  --rivets: #535c78;
-  --parchment: #faf8ff;
+  --rivets: #625779;
+  --parchment: #fff8ed;
   --elixir: #cf88e5;
-  --brass: #889bff;
-  --ink: #f9f9ff;
-  --muted: #c3cae1;
-  --button: #383f5c;
-  --button-edge: #525c80;
-  --button-hover: #475178;
+  --brass: #ffbf50;
+  --ink: #fff8ed;
+  --muted: #d0cbe1;
+  --button: #40365d;
+  --button-edge: #716288;
+  --button-hover: #514574;
   --primary: var(--royal);
   --primary-edge: #738bff;
   --primary-hover: #506eeb;
-  --shadow: #161826;
+  --shadow: #100e1f;
 }
-dialog::backdrop { background: #111322ba; }
+dialog::backdrop { background: #0e0b20ce; }
+.primary-button {
+  font: 400 1rem/1.25 var(--title-type);
+  color: #311d28; background: #ffbf50; border: 1px solid #ffdb88;
+  box-shadow: inset 0 2px #ffdf86, inset 0 -3px #cf7832, 0 3px #140f21;
+}
+.primary-button:hover:enabled { background: #ffd275; }
+.quiet-button { background: var(--button); border-color: var(--button-edge); box-shadow: inset 0 1px #ffffff14, 0 2px var(--shadow); }
+
 button:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible,
 input:focus-visible, select:focus-visible { outline: 3px solid #aabaff; outline-offset: 3px; }
 
@@ -63,44 +71,6 @@ input:focus-visible, select:focus-visible { outline: 3px solid #aabaff; outline-
 :is(#settings-dialog, #skip-dialog, #counter-dialog, #tech-dialog) .quiet-button:hover { background: var(--button-hover); }
 :is(#skip-dialog, #counter-dialog) .dialog-actions { margin-top: 18px; gap: 10px; }
 #skip-text, #counter-preview { line-height: 1.5; }
-#settings-dialog .turn-warning-setting {
-  margin-top: 22px; justify-content: space-between; padding-top: 16px;
-  border-top: 1px solid #7792a04d;
-}
-#settings-dialog #warning-explanation { margin: 6px 54px 0 0; line-height: 1.5; }
-
-#tech-dialog { width: min(860px, calc(100% - 20px)); }
-#tech-dialog > header { padding-bottom: 12px; border-bottom: 1px solid #7b919f57; }
-#tech-dialog .research-compass { width: 100%; }
-#tech-dialog .research-compass .crest { width: 42px; height: 46px; }
-#tech-dialog .research-compass button {
-  min-height: 62px; padding: 6px 2px; border-color: #506573; border-radius: 9px;
-  background: var(--court-raised);
-}
-#tech-dialog .research-compass button[aria-pressed=true] {
-  border-color: var(--mark); box-shadow: inset 0 -3px color-mix(in srgb, var(--mark) 45%, transparent), 0 3px var(--shadow);
-}
-#tech-dialog .research-compass button .ui-icon { width: 36px; }
-#tech-dialog .research-detail { min-width: 0; }
-#tech-dialog .research-upgrade { background: var(--court-deep); border-left-color: var(--accent); }
-#tech-dialog .research-paths { align-items: start; }
-#tech-dialog .research-paths li { border-radius: 5px; background: var(--court-raised); }
-#tech-dialog .research-paths button { min-height: 36px; }
-@media (min-width: 780px) {
-  #tech-dialog[open] {
-    display: grid; grid-template-columns: minmax(245px, .74fr) minmax(0, 1.26fr);
-    column-gap: 24px; align-items: start;
-  }
-  #tech-dialog > header { grid-column: 1 / -1; margin-bottom: 18px; }
-  #tech-dialog .research-compass { align-self: start; margin: 0; gap: 5px; }
-  #tech-dialog .research-upgrade { grid-template-columns: 1fr; }
-  #tech-dialog .research-compass button strong { font-size: .8rem; }
-}
-@media (max-width: 480px) {
-  #tech-dialog .research-compass { margin-block: 10px; }
-  #tech-dialog .research-compass button { min-height: 51px; }
-  #tech-dialog .research-compass button .ui-icon { width: 26px; }
-}
 @media (prefers-reduced-motion: no-preference) {
   #settings-dialog input::before { transition: transform 140ms ease-out; }
 }

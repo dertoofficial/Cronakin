@@ -14,7 +14,7 @@ const installer = repoUrl + '/releases/download/' + release + '/Cronakin-' + pro
 const tactics = {
   sword: 'Встаёт на пути врага и прикрывает союзников. Подведи его вплотную к стене, чтобы пробить проход.',
   bow: 'Держится за спиной мечника и стреляет издалека. Технология «Пограничные стрелки» открывает ему посты на стене.',
-  potion: 'Лечит соседних союзников и бросает зелье по площади. В центре оно наносит 4 урона, вокруг — 3.',
+  potion: 'Лечит соседних союзников и бросает зелье по площади. В центре оно наносит 4 урона, вокруг — 2,5.',
   miner: 'Работает на шахте пять ходов. Направление «Экономика» удваивает добычу маны.',
   spear:
     'Бьёт сильнее вблизи. С помощью «Перелёта» может перепрыгнуть через бойцов и приземлиться на третьей клетке.',
@@ -40,13 +40,14 @@ const roster = [];
 const details = {};
 for (const [index, [kind, text]] of Object.entries(tactics).entries()) {
   const unit = units[kind];
-  details[kind] = `<div><p class="caption">${unit.group}</p><h3>${unit.name}</h3></div>
+  details[kind] = `<div class="identity"><i class="portrait" aria-hidden="true" style="--x:${index * 25}%"></i>
+    <div><p class="caption">${unit.group}</p><h3>${unit.name}</h3></div></div>
     <p>${text}</p><dl>${stats(unit)}</dl>`;
   const portrait = `<i class="portrait" style="--x:${index * 25}%" aria-hidden="true"></i>`;
   party.push(
     `<a href="#army" class="hero-unit ${kind}" data-unit="${kind}" aria-label="${unit.name}">${portrait}</a>`,
   );
-  roster.push(`<button type="button" data-unit="${kind}" aria-pressed="${index === 0}" style="--x:${index * 25}%">
+  roster.push(`<button type="button" aria-label="${unit.name} · ${unit.cost} ед. маны" data-unit="${kind}" aria-pressed="${index === 0}" style="--x:${index * 25}%">
     <span class="art">${portrait}<span class="cost"><span class="sr-only">Мана </span>${unit.cost}</span></span>
     <span class="name">${unit.name}</span>
   </button>
@@ -59,6 +60,7 @@ const html = (await readFile(join(root, 'site', 'index.html'), 'utf8'))
   .replaceAll('__REPO_URL__', repoUrl)
   .replaceAll('__RELEASE_TAG__', release)
   .replaceAll('__EXE__', installer)
+  .replaceAll('__ZIP__', installer.replace('-Setup.exe', '-win-x64.zip'))
   .replaceAll('__LABEL__', project.version.replace('-beta.', ' · Beta '))
   .replace('__RULES__', repoUrl + '/blob/main/txt/document/' + encodeURIComponent('Кодекс королевств.md'))
   .replace('__PARTY__', party.join(''))
@@ -107,8 +109,9 @@ await Promise.all([
       '</loc></url></urlset>\n',
   ),
   writeFile(join(game, 'index.html'), demo),
+  copyFile(join(root, 'src/ui/twilight.css'), join(game, 'src/ui/twilight.css')),
   cp(join(root, 'site', 'fonts'), join(output, 'fonts'), { recursive: true }),
-  ...['site.css', 'site.js', 'battle.webp', 'keep.webp', 'keep-small.webp', 'deck.webp', 'tree.webp', 'cover.jpg'].map((file) =>
+  ...['site.css', 'site.js', 'battle.webp', 'deck.webp', 'tree.webp', 'cover.jpg'].map((file) =>
     copyFile(join(root, 'site', file), join(output, file)),
   ),
   ...['assets'].map((folder) =>

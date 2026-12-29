@@ -336,7 +336,8 @@
   border-radius: 50%;
 }
 .battle-effect.capture { border-color: #ffdb8f; }
-.battle-effect.defeat, .battle-effect.retreat { width: 4.8%; translate: -50% -79%; }
+.battle-effect.defeat, .returning-miner { width: 4.8%; translate: -50% -79%; }
+.returning-miner { position:absolute; pointer-events:none; transform-origin:50% 80%; }
 .battle-effect.breach { color: #ffe2a1; }
 @media (prefers-reduced-motion: no-preference) {
   .hud-button::after { transition: visibility 0s .18s; }
@@ -346,7 +347,7 @@
   .battle-effect { animation: battle-float .95s ease-out both; }
   .battle-effect.arrival, .battle-effect.capture { animation-name: battle-ring; }
   .battle-effect.defeat { animation-name: battle-defeat; animation-duration: .48s; }
-  .battle-effect.retreat { animation-name: battle-retreat; animation-duration: .65s; }
+  :root:not([data-reduced-motion]) .returning-miner .sprite[data-motion=walk] { animation:pixel-walk .36s step-end infinite; }
   .battle-effect.onslaught-strike { animation: onslaught-cut .34s ease-out both; }
 }
 @keyframes onslaught-cut {
@@ -367,10 +368,6 @@
 @keyframes battle-defeat {
   from { opacity: .85; }
   to { opacity: 0; transform: translateY(9px) scale(.8) rotate(-12deg); }
-}
-@keyframes battle-retreat {
-  from { opacity: .9; }
-  to { opacity: 0; transform: translate(-14px, -9px) scale(.8); }
 }
 #game-screen .turn-controls {
   position: absolute;

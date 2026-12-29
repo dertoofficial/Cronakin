@@ -1,4 +1,5 @@
 import { units } from '../data/units.js';
+import { nextState } from './state.js';
 
 export const directionCost = 5;
 export const directionNames = Object.freeze({
@@ -6,6 +7,15 @@ export const directionNames = Object.freeze({
 });
 
 export const technologies = Object.freeze({
+  mineExpansion: { name: 'Расширение шахты', cost: 3, branch: 'economy' },
+  teamSpirit: { name: 'Командный дух', cost: 5, branch: 'economy', parent: 'mineExpansion' },
+  manaBank: { name: 'Манобанк', cost: 7, branch: 'economy', parent: 'manaReserve' },
+  shield3: { name: 'Щит третьего уровня', cost: 8, branch: 'defense', parent: 'shield2' },
+  hiddenSupport: { name: 'Скрытая поддержка', cost: 8, branch: 'defense', parent: 'borderArchers' },
+  unstoppable: { name: 'Неудержимость', cost: 7, branch: 'attack', parent: 'onslaught' },
+  revenge: { name: 'Месть', cost: 5, branch: 'attack', parent: 'counterattack' },
+  freshPrey: { name: 'Свежая добыча', cost: 5, branch: 'magic', parent: 'alchemy' },
+  recovery: { name: 'Восстановление', cost: 8, branch: 'magic', parent: 'magicReserve' },
   manaReserve: { name: 'Запас маны', cost: 5, branch: 'economy' },
   shield2: { name: 'Щит второго уровня', cost: 2, branch: 'defense' },
   borderArchers: { name: 'Пограничные стрелки', cost: 6, branch: 'defense' },
@@ -36,10 +46,13 @@ export function buyResearch(previous, owner, id) {
   if (tech && !owns(previous, owner, tech.branch)) {
     return { ok: false, message: 'Сначала открой направление «' + directionNames[tech.branch] + '».' };
   }
+  if (tech?.parent && !owns(previous, owner, tech.parent)) {
+    return { ok: false, message: 'Сначала открой «' + technologies[tech.parent].name + '».' };
+  }
   const cost = tech?.cost ?? directionCost;
   if (previous.mana[owner] < cost) return { ok: false, message: 'Для открытия нужно ' + cost + ' маны.' };
 
-  const state = structuredClone(previous);
+  const state = nextState(previous);
   state.research ??= [[], []];
   state.research[owner].push(id);
   state.mana[owner] -= cost;

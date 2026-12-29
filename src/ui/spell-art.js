@@ -9,7 +9,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const spearRelease = 210;
 const spearImpact = 420;
 const duration = { potion: 740, splash: 900, heal: 1850, self: 1850, guard: 860, aim: 750,
-  spear: 530, bridge: 500 };
+  spear: 530, bridge: 500, shieldThrow: 840 };
+const disc = new Image();
+disc.src = './assets/guard-shield.png';
 const spearImage = new Image();
 spearImage.src = './assets/spearman-projectile-v1.png';
 
@@ -48,6 +50,32 @@ function stamp(ctx, name, x, y) {
 function dot(ctx, x, y, color, size = 1) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), size, size);
+}
+
+function drawDisc(ctx, time, from, to) {
+  if (!disc.naturalWidth || time < 260 || time > 730) return;
+  const t = clip((time - 260) / 440);
+  const distance = 1 - Math.abs(1 - t * 2);
+  const arc = Math.sin(t * tau);
+  const x = lerp(from.x, to.x, distance) + arc * 3;
+  const ground = lerp(from.y, to.y, distance);
+  const y = ground - 8 - Math.abs(arc) * 4;
+  ctx.save();
+  ctx.fillStyle = '#271b3238';
+  ctx.fillRect(Math.round(x) - 5, Math.round(ground), 10, 2);
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.rotate(.22 * arc);
+  ctx.scale(1, .42 + Math.abs(arc)*.13);
+  ctx.rotate(t * tau * 3);
+  ctx.drawImage(disc,-7,-7);
+  ctx.restore();
+  const burst = Math.abs(time - 500) / 110;
+  if (burst < 1) {
+    for (let i=0; i<6; i++) {
+      const angle = i*tau/6;
+      dot(ctx,to.x+Math.cos(angle)*(7+burst*5),to.y-8+Math.sin(angle)*(4+burst*6),'#ffdf8a',2);
+    }
+  }
 }
 
 function drawFlask(ctx, time, from, to, area) {
@@ -146,7 +174,8 @@ function drawSpear(ctx, time, from, to, bridge) {
   ctx.restore();
 }
 
-export function playSpellArt(layer, cue, healed) {
+export function playSpellArt(layer, cue, healed, onImpact) {
+  if (cue?.kind === 'lunge' || cue?.kind === 'bash') return 220;
   if (!cue || !Object.hasOwn(duration, cue.kind)) return 0;
   const { kind } = cue;
   if (kind === 'spear' && Math.max(Math.abs(cue.from.x - cue.to.x), Math.abs(cue.from.y - cue.to.y)) < 2) return 180;
@@ -176,6 +205,10 @@ export function playSpellArt(layer, cue, healed) {
   function paint(now) {
     if (!canvas.isConnected) return;
     const time = Math.max(0, now - start);
+    if (onImpact && time >= 480) {
+      onImpact();
+      onImpact = null;
+    }
     if (time >= duration[kind]) {
       canvas.remove();
       return;
@@ -185,6 +218,7 @@ export function playSpellArt(layer, cue, healed) {
       ctx.clearRect(x, y, canvas.width, canvas.height);
       ctx.globalAlpha = 1;
       if (kind === 'spear' || kind === 'bridge') drawSpear(ctx, time, from, to, kind === 'bridge');
+      else if (kind === 'shieldThrow') drawDisc(ctx,time,from,to);
       else if (flask) drawFlask(ctx, time, from, to, kind === 'splash');
       else if (kind === 'heal' || kind === 'self') drawHealing(ctx, time, from, targets, kind === 'self');
       else drawStance(ctx, time, from, kind === 'guard');
@@ -193,5 +227,5 @@ export function playSpellArt(layer, cue, healed) {
     requestAnimationFrame(paint);
   }
   paint(start);
-  return kind === 'spear' ? spearImpact : flask ? flightTime : 0;
+  return kind === 'shieldThrow' ? 480 : kind === 'spear' ? spearImpact : flask ? flightTime : 0;
 }

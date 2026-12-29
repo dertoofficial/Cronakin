@@ -114,6 +114,15 @@ const handmade = new Image();
 const spearAtlas = new Image();
 spearAtlas.src = './assets/spearman-animations-v2.webp';
 const spearMotion = ['idle', 'walk', 'thrust', 'throw', 'bridge', 'mountain', 'vault'];
+const guardMotion = ['idle', 'walk', 'bash', 'shieldThrow', 'unarmed', 'stride', 'lunge'];
+let guardAtlas;
+function guardSheet() {
+  if (!guardAtlas) {
+    guardAtlas = new Image();
+    guardAtlas.src = './assets/guard-frames.png';
+  }
+  return guardAtlas;
+}
 const atlasPixels = new WeakMap();
 const sheetColumns = 12;
 const sheetRows = 12;
@@ -125,9 +134,10 @@ export function spriteUnderPoint(art, clientX, clientY) {
   const fy = (clientY - box.top) / box.height;
   if (!(fx >= 0 && fx < 1 && fy >= 0 && fy < 1)) return false;
   const isSpear = art.dataset.kind === 'spear';
-  const sheet = isSpear ? spearAtlas : handmade;
+  const large = isSpear || art.dataset.kind === 'guard';
+  const sheet = isSpear ? spearAtlas : large ? guardSheet() : handmade;
   if (!sheet.naturalWidth) {
-    if (isSpear) return false;
+    if (large) return false;
     return drawings[art.dataset.kind]?.[Math.floor(fy * 16)]?.[Math.floor(fx * 16)] !== '.';
   }
   if (!atlasPixels.has(sheet)) {
@@ -139,8 +149,8 @@ export function spriteUnderPoint(art, clientX, clientY) {
     atlasPixels.set(sheet, ctx.getImageData(0, 0, atlas.width, atlas.height).data);
   }
   const style = getComputedStyle(art);
-  const columns = isSpear ? 6 : sheetColumns;
-  const rows = isSpear ? 21 : sheetRows;
+  const columns = large ? 6 : sheetColumns;
+  const rows = large ? 21 : sheetRows;
   const column = Math.round(parseFloat(style.backgroundPositionX) * (columns - 1) / 100);
   const row = Math.round(parseFloat(style.backgroundPositionY) * (rows - 1) / 100);
   const frameWidth = sheet.naturalWidth / columns;
@@ -155,18 +165,21 @@ handmade.src = handmadeUrl;
 const pendingMotion = new WeakMap();
 
 export function animateSprite(sprite, motion, cue) {
-  if (sprite?.dataset.kind === 'spear') {
-    const action = spearMotion.indexOf(motion);
+  const guard = sprite?.dataset.kind === 'guard';
+  if (guard || sprite?.dataset.kind === 'spear') {
+    const atlas = guard ? guardMotion : spearMotion;
+    const action = atlas.indexOf(guard && sprite.dataset.broken === 'true' && motion === 'walk' ? 'stride' : motion);
     if (action < 1) return;
     const row = Number(sprite.dataset.row) + action;
     if (cue) {
       const dx = project(cue.to.x, cue.to.y)[0] - project(cue.from.x, cue.from.y)[0];
-      const facesLeft = Number(sprite.dataset.row) === spearMotion.length;
+      const facesLeft = Number(sprite.dataset.row) === atlas.length;
       if (dx) sprite.dataset.flip = String((dx < 0) !== facesLeft);
     }
     sprite.style.setProperty('--spear-row', row * 5 + '%');
     clearTimeout(pendingMotion.get(sprite));
-    const duration = motion === 'walk' ? 330 : motion === 'bridge' || motion === 'vault' || motion === 'mountain' ? 500 : 440;
+    const duration = motion === 'shieldThrow' ? 840 : motion === 'walk' ? 330 :
+      motion === 'bridge' || motion === 'vault' || motion === 'mountain' ? 500 : 440;
     sprite.style.setProperty('--spear-duration', duration + 'ms');
     if (sprite.dataset.spearMotion) {
       for (const animation of sprite.getAnimations()) if (animation.animationName === 'spear-motion') animation.currentTime = 0;
@@ -198,8 +211,9 @@ export function createSprite(kind, owner = 2) {
   art.className = 'sprite';
   art.dataset.kind = kind;
   art.setAttribute('aria-hidden', 'true');
-  if (kind === 'spear') {
-    art.dataset.row = owner * spearMotion.length;
+  if (kind === 'spear' || kind === 'guard') {
+    if (kind === 'guard') guardSheet();
+    art.dataset.row = owner * (kind === 'guard' ? guardMotion.length : spearMotion.length);
     art.style.setProperty('--spear-idle-row', Number(art.dataset.row) * 5 + '%');
     return art;
   }

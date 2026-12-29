@@ -20,7 +20,7 @@ const profile = document.querySelector('.profile');
 function selectUnit(kind) {
   for (const card of cards) card.setAttribute('aria-pressed', card.dataset.unit === kind);
   const info = document.getElementById('info-' + kind);
-  profile.replaceChildren(info.content.cloneNode(true));
+  if (info) profile.replaceChildren(info.content.cloneNode(true));
 }
 for (const item of document.querySelectorAll('[data-unit]')) {
   item.addEventListener('click', () => selectUnit(item.dataset.unit));
@@ -46,12 +46,3 @@ gallery.addEventListener('click', () => {
 viewer.addEventListener('click', (event) => {
   if (event.target === viewer || event.target.closest('button')) viewer.close();
 });
-
-const sparks = document.querySelector('.sparks');
-for (let n = 0; n < 23; n++) {
-  const ember = document.createElement('i');
-  ember.style.left = ((n * 37) % 97) + '%';
-  ember.style.bottom = ((n * 11) % 43) + '%';
-  ember.style.animationDelay = -((n * 1.7) % 6) + 's';
-  sparks.append(ember);
-}

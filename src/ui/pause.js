@@ -27,9 +27,25 @@ export function setupPause({ staticDemo, goHome, resetCamera, getSurrenderSide, 
   }
 
   const giveUp = pause.querySelector('#pause-surrender');
+  const title = pause.querySelector('#pause-title');
+  const headline = document.createElement('div');
+  const current = document.createElement('p');
+  current.id = 'pause-progress';
+  title.before(headline);
+  headline.append(title, current);
+  const status = document.querySelector('#status');
+  const number = document.querySelector('.round-count') || document.querySelector('#turn-number');
+  function updatePause() {
+    current.textContent = [status.textContent, number.textContent].filter(Boolean).join(' · ');
+    giveUp.disabled = getSurrenderSide() === null;
+  }
+  const turns = new MutationObserver(updatePause);
+  pause.addEventListener('close', () => turns.disconnect());
   const open = () => {
     if (document.querySelector('dialog[open]')) return;
-    giveUp.disabled = getSurrenderSide() === null;
+    updatePause();
+    turns.observe(status, { childList: true });
+    turns.observe(number, { childList: true });
     pause.showModal();
   };
   giveUp.addEventListener('click', async () => {

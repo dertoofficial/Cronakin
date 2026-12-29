@@ -1,0 +1,15 @@
+/* One light source for the collection, reference cards, hand and Studio. */
+:where([data-rarity], #card) {
+  --rim-light: #a39ab7;
+  --rim-side: #736a89;
+  --rim-base: #4c425f;
+  --rim-left: #887f9e;
+  --rim: var(--rim-light) var(--rim-side) var(--rim-base) var(--rim-left);
+  --card-depth: 0 0 0 1px #161127, 0 3px 0 #110e20;
+}
+:where([data-rarity="Редкая"], #card.rare) {
+  --rim-light: #a0d9fa;
+  --rim-left: #679dc5;
+  --rim-side: #527da7;
+  --rim-base: #365478;
+}
