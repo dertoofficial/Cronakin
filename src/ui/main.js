@@ -159,7 +159,7 @@ const roles = {
   potion: 'Зелья и лечение',
   miner: '+1 мана за ход',
   spear: 'Укол в упор · бросок на 2 клетки',
-  guard: 'Щит 4 HP · после поломки выпад на 2 клетки',
+  guard: 'Щит ' + units.guard.equipmentHp + ' HP · после поломки выпад на 2 клетки',
 };
 const markers = { summon: 'Призвать', move: 'Перейти', attack: 'Атаковать', splash: 'Бросить зелье',
   climb: 'Занять пост', vault: 'Перепрыгнуть' };
