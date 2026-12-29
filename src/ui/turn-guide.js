@@ -1,4 +1,4 @@
-import { blockadeRound, blockadeTarget, erosionRound, exhaustionRound, fatigueRound, musterLimitRound, recruitmentCost, reinforcementRound } from '../game/siege.js';
+import { blockadeRound, blockadeTarget, siegeDamage, erosionRound, exhaustionRound, fatigueRound, musterLimitRound, recruitmentCost, reinforcementRound } from '../game/siege.js';
 import { assaultRound, wallMomentum, canUseUnits, deckFor, hasSummon, lastRound, nextMana, roundNumber, siegeStartRound, unitAt } from '../game/match.js';
 import { bankSites, barracksSites, courierPosition, estate, exitSites, expansionClear, expansionCost, houses, transferLimits } from '../game/infrastructure.js';
 import { units } from '../data/units.js';
@@ -47,8 +47,12 @@ export function siegeNotice(match) {
     ' · Синие ' + (match.territory?.[0] ?? 0) + ' · Красные ' + (match.territory?.[1] ?? 0);
   if (round > lastRound) return 'Захват в дополнительное время' + score;
   if (round === lastRound) return 'Финал осады' + score;
-  if (match.blockade != null) return 'Блокада ' + (match.blockade ? 'красных' : 'синих') + ' · шахта даёт до 1 маны' + score;
-  if (blockadeTarget(match, 1 - match.turn) === match.turn) return 'Угроза блокады · перейди середину или вытесни врага' + score;
+  if (match.blockade != null) return 'Блокада ' + (match.blockade ? 'красных' : 'синих') + ' · удар на ' + siegeDamage(match, match.blockade) + ' HP · шахта до 1 маны' + score;
+  if (blockadeTarget(match, 1 - match.turn) === match.turn) {
+    const duration = match.siegeTurns?.[match.turn] ?? 0;
+    if (duration >= 2) return 'Осада · следующий удар до ' + (duration >= 4 ? 3 : 2) + ' HP. Прорвись за середину' + score;
+    return 'Угроза блокады · перейди середину или вытесни врага' + score;
+  }
   if (round >= exhaustionRound) return 'Осада · 2 бойца за ход, лечение −50%' + score;
   if (round >= musterLimitRound) return 'Осада · 2 бойца за ход, лечение −25%' + score;
   if (round >= fatigueRound) return 'Осада · лечение −25%' + score;

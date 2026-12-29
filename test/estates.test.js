@@ -191,7 +191,7 @@ test('dropping a card in the hall recruits directly and never exposes a third un
   assert.deepEqual(order.garrison, tower);
   s = play(s, order.command);
   s = summon(s, 'sword', 16, 1);
-  assert.equal(s.mana[0], 15);
+  assert.equal(s.mana[0], 14);
   assert.equal(s.units.length, 0);
   assert.equal(s.nextId, 1);
   assert.deepEqual(barracksAt(s, 0, corner).reserve.map(r => r.kind), ['bow', 'sword']);

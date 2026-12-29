@@ -35,18 +35,18 @@ test('a guard costs six, is equipped in the field and in barracks, and cannot th
   const fresh = play(s, { type: 'summon', kind: 'guard', cell: { x: 5, y: 3 } });
   const guard = fresh.units.at(-1);
   assert.equal(fresh.mana[0], 9);
-  assert.equal(guard.shield, 4);
-  assert.equal(guard.hp, 4);
+  assert.equal(guard.shield, 3);
+  assert.equal(guard.hp, 5);
   assert.equal(guard.woodenShield, true);
   assert.equal(targets(fresh, guard, 'shieldThrow').size, 0);
   assert.equal(applyCommand(fresh, toss(guard, enemy)).ok, false);
   assert.equal(targets(nextTurn(fresh), guard, 'shieldThrow').size, 1);
-  assert.equal(at(play(fresh, attack(guard, enemy)), enemy).hp, 3.5);
+  assert.equal(at(play(fresh, attack(guard, enemy)), enemy).hp, 3);
 
   s.estates = [{ houses: [{ x: 5, y: 1, revealed: true, reserve: [{ kind: 'guard', summonedOnTurn: 1 }] }] }, {}];
   s.research[0] = ['defense', 'borderArchers', 'hiddenSupport'];
   const out = play(s, { type: 'estate', order: 'deploy', cell: { x: 5, y: 1 }, slot: 0, to: { x: 4, y: 2 } });
-  assert.equal(out.units.at(-1).shield, 4);
+  assert.equal(out.units.at(-1).shield, 3);
   assert.equal(out.units.at(-1).woodenShield, true);
 });
 
@@ -63,12 +63,12 @@ test('throw targets one enemy, spends the action and skips exactly three own tur
   }
   const allowed = targets(s, g, 'shieldThrow');
   assert.equal(allowed.size, 2);
-  assert.equal(allowed.get(cellKey(target)).rawDamage, 4.5);
+  assert.equal(allowed.get(cellKey(target)).rawDamage, 3.5);
   const cast = play(s, allowed.get(cellKey(target)).command);
   assert.equal(cast.combatCue.kind, 'shieldThrow');
-  assert.equal(at(cast, target).hp, 0.5);
+  assert.equal(at(cast, target).hp, 1.5);
   assert.equal(at(cast, near).hp, 5);
-  assert.equal(at(cast, g).shield, 4);
+  assert.equal(at(cast, g).shield, 3);
   assert.equal(at(cast, g).spent, true);
   assert.equal(cast.pendingCounterattack, undefined);
   assert.equal(targets(cast, g).size, 0);
@@ -99,17 +99,17 @@ test('a final sliver of wood absorbs the entire impact, never feeds Alchemy, and
   assert.equal(preview.healing, 0);
   const hit = play(s, attack(mage, g));
   assert.equal(at(hit, mage).hp, 1);
-  assert.equal(at(hit, g).hp, 4);
+  assert.equal(at(hit, g).hp, 5);
   assert.equal(at(hit, g).woodenShield, undefined);
   assert.equal(at(s, g).woodenShield, true);
   const unarmed = play(hit, { type: 'end' });
   assert.equal(targets(unarmed, g, 'shieldThrow').size, 0);
   const rested = nextTurn(nextTurn(unarmed));
-  assert.equal(at(rested, g).shield, 0.8);
-  assert.equal(weaponFor(at(rested, g)).damage, 4);
+  assert.equal(at(rested, g).shield, 1);
+  assert.equal(weaponFor(at(rested, g)).damage, 3.5);
   assert.equal(applyCommand(rested, toss(g, mage)).ok, false);
   const again = play(rested, { type: 'end' });
-  assert.equal(targets(again, mage).get(cellKey(g)).damage, 2.5);
+  assert.equal(targets(again, mage).get(cellKey(g)).damage, 2.3);
 });
 
 test('the wooden shield cannot be promoted and never stacks with defense', () => {
@@ -130,10 +130,10 @@ test('a shield broken from two cells away immediately changes the counterattack 
   const g = add(s, 'guard', 1, 10, 10, { shield: 3 });
   assert.equal(targets(s, mage).get(cellKey(g)).counterRisk, true);
   const hit = play(s, attack(mage, g));
-  assert.equal(counterattackPreview(hit).damage, 4);
+  assert.equal(counterattackPreview(hit).damage, 3.5);
   const answer = play(hit, { type: 'counterattack', strike: true, seq: hit.pendingCounterattack.seq }, 1);
   assert.equal(answer.combatCue.kind, 'lunge');
-  assert.equal(at(answer, mage), undefined);
+  assert.equal(at(answer, mage).hp, 0.5);
   assert.equal(at(answer, g).x, 10);
   mage.y = 12;
   assert.equal(targets(s, mage).get(cellKey(g)).counterRisk, false);
@@ -152,7 +152,7 @@ test('fists reach all adjacent cells but only the four unobstructed cardinal dir
     const result = applyCommand(s, attack(g, foe));
     assert.equal(result.ok, legal);
     if (legal) {
-      assert.equal(at(result.state, foe).hp, 1);
+      assert.equal(at(result.state, foe).hp, 1.5);
       assert.equal(at(result.state, g).x, 10);
       assert.equal(at(result.state, g).y, 10);
     }
@@ -207,16 +207,16 @@ test('equipment determines disruption, shield throwing only hits living targets 
   const foe = add(s, 'sword', 1, 8, 16);
   assert.equal(applyCommand(s, toss(g, foe)).ok, false);
   assert.equal(applyCommand(s, toss(g, { x: 8, y: 15 })).ok, false);
-  assert.equal(play(s, attack(g, { x: 8, y: 15 })).walls[1], 8.5);
+  assert.equal(play(s, attack(g, { x: 8, y: 15 })).walls[1], 8);
   s.walls[1] = 0;
-  assert.equal(at(play(s, toss(g, foe)), foe).hp, .5);
+  assert.equal(at(play(s, toss(g, foe)), foe).hp, 1.5);
   const site = { kind: 'site', x: 9, y: 14, owner: 1 };
   const bank = { kind: 'bank', x: 7, y: 14, owner: 1, hp: 15 };
   const courier = { kind: 'courier', id: s.nextId++, x: 7, y: 13, owner: 1, hp: 10 };
   s.estates = [{}, { site, bank, courier }];
   assert.equal(applyCommand(s, toss(g, bank)).ok, false);
   assert.equal(applyCommand(s, toss(g, site)).ok, false);
-  assert.equal(play(s, toss(g, courier)).estates[1].courier.hp, 5.5);
+  assert.equal(play(s, toss(g, courier)).estates[1].courier.hp, 6.5);
   assert.equal(play(s, attack(g, site)).estates[1].disrupted, true);
   Object.assign(g, broken);
   assert.equal(applyCommand(s, attack(g, site)).ok, false);
@@ -228,11 +228,11 @@ test('reflection breaks the returning shield once and cannot grant a free onslau
   const g = add(s, 'guard', 0, 10, 10);
   const f = add(s, 'sword', 1, 11, 10, { shield: 2, shieldLevel: 3 });
   const next = play(s, toss(g, f));
-  assert.equal(at(next, g).hp, 4);
+  assert.equal(at(next, g).hp, 5);
   assert.equal(at(next, g).shield, 0);
   assert.equal(at(next, g).woodenShield, undefined);
   assert.equal(at(next, g).onslaughtTargetId, undefined);
-  assert.equal(at(next, f).hp, 4.5);
+  assert.equal(at(next, f).hp, 5);
 });
 
 test('a local game preserves both forms, cooldowns, and helmets after reload', t => {
@@ -247,7 +247,7 @@ test('a local game preserves both forms, cooldowns, and helmets after reload', t
   s.weather = weatherFor(s.seed, s.turnNumber);
   s.helmets = [{ x: 8, y: 10 }];
   const g = add(s, 'guard', 0, 10, 10);
-  const foe = add(s, 'guard', 1, 12, 10);
+  const foe = add(s, 'guard', 1, 12, 10, { shield: 3 });
   const after = play(s, toss(g, foe));
   assert.ok(saveLocalMatch(after));
   const fresh = loadLocalMatch();

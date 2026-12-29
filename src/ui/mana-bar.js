@@ -43,10 +43,11 @@ export function setupManaBar(bar) {
     });
     const miners = minerCount(match, owner);
     const nextCapacity = manaCapacity(match, owner, turn);
-    const { mining, front, relief, blockaded } = incomeSources(match, owner, turn);
+    const { mining, front, relief, blockaded, initiative } = incomeSources(match, owner, turn);
     const source = turn <= 2 ? 'Стартовый запас' : 'Базовый доход +1' +
       (miners ? ' · от шахтёров +' + mining : '') +
       (blockaded ? ' · блокада' : '') +
+      (initiative ? ' · второму игроку +1' : '') +
       (front ? ' · за чужую половину +' + front : '') +
       (relief ? (relief === 4 ? ' · обоз +' : ' · без шахтёров +') + relief : '') +
       (returnAmount(match, owner, turn) ? ' · доставка из банка +' + returnAmount(match, owner, turn) : '');

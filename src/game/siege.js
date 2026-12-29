@@ -1,5 +1,5 @@
 import { units } from '../data/units.js';
-import { kingdomOwner, size } from '../map/board.js';
+import { kingdomOwner, size, wallRows } from '../map/board.js';
 
 export const roundNumber = state => Math.ceil(state.turnNumber / 2);
 export const reinforcementRound = 12;
@@ -43,6 +43,23 @@ export function blockadeTarget(state, attacker) {
   const side = 1 - attacker;
   if (roundNumber(state) < blockadeRound || state.walls[side] || advanceCount(state, side)) return null;
   return advanceCount(state, attacker) >= 2 ? side : null;
+}
+
+// Only a force at the breach can wear the garrison down. A stalled
+// advance at midfield keeps the basic blockade but resets escalation.
+export function updateBlockade(state, attacker) {
+  const side = 1 - attacker;
+  state.blockade = blockadeTarget(state, attacker);
+  state.siegeTurns ??= [0, 0];
+  const pressing = state.blockade === side && state.units.some(u =>
+    u.owner === attacker && !units[u.kind].passive &&
+    (side ? u.y >= wallRows[side] - 3 : u.y <= wallRows[side] + 3));
+  state.siegeTurns[side] = pressing ? Math.min(5, state.siegeTurns[side] + 1) : 0;
+}
+
+export function siegeDamage(state, side) {
+  const turns = state.siegeTurns?.[side] ?? 0;
+  return turns >= 5 ? 3 : turns >= 3 ? 2 : 1;
 }
 
 // Score at the start of a turn, after the opponent has had a chance to respond.

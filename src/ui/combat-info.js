@@ -31,7 +31,7 @@ export function forecastFor(action) {
 }
 
 function shieldStatus(unit) {
-  if (unit.woodenShield) return 'Деревянный щит · ' + points(unit.shield) + '/4 HP · при поломке поглотит весь удар';
+  if (unit.woodenShield) return 'Деревянный щит · ' + points(unit.shield) + '/' + units.guard.equipmentHp + ' HP · при поломке поглотит весь удар';
   return (unit.shieldLevel === 3 ? 'Щит III · защита 50% и отражение ×5 · ' : unit.shieldLevel === 2 ? 'Щит II · защита 50% · ' : 'Щит I · ') + points(unit.shield) + ' прочности';
 }
 
@@ -70,7 +70,7 @@ function fighterEffects(state, unit, viewer) {
     add('ritual', quiet ? (turns ? 'До щита I · ходов покоя: ' + turns : 'Щит I в начале своего хода')
       : 'Щит I · отсчёт начнётся заново', true);
   }
-  if (unit.guarding) add('defense', 'Стойка · −1 урона от следующего удара');
+  if (unit.guarding) add('defense', 'Стойка · −2 урона от следующего удара');
   if (unit.aimed && !unit.spent) add('attack', 'Прицел · стрела пройдёт через укрытие');
   if (researched('revenge')) add('attack', 'Месть · ответ на каждую подходящую атаку');
   else if (researched('counterattack')) {

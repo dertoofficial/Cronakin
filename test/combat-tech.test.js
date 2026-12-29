@@ -31,6 +31,18 @@ const answer = (state, strike) => play(state, {
   type: 'counterattack', strike, seq: state.pendingCounterattack.seq,
 }, state.pendingCounterattack.owner);
 
+test('sword stance soaks one two-point hit and previews the same result as combat', () => {
+  let s = field();
+  const defender = add(s, 'sword', 1, 10, 9, {guarding:true});
+  const bow = add(s, 'bow', 0, 9, 9);
+  const second = add(s, 'bow', 0, 9, 10);
+  assert.equal(preview(s, bow, defender).damage, 0);
+  s = play(s, strike(bow, defender));
+  assert.equal(at(s, defender).hp, 5);
+  assert.equal(preview(s, second, defender).damage, 2);
+  assert.equal(at(play(s, strike(second, defender)), defender).hp, 3);
+});
+
 test('attack upgrades cost 6 and 9 mana, with no partial charge on failure', () => {
   let state = field(['attack']);
   for (const [direction, cost] of [['onslaught', 6], ['unstoppable', 9]]) {
@@ -64,7 +76,7 @@ test('second-tier upgrades require their own parent, charge once and stay with t
 test('Unstoppable qualifies at exactly one quarter and awards one ordinary action without a chain', () => {
   let state = field(['attack', 'onslaught', 'unstoppable', 'defense']);
   const actor = add(state, 'sword', 0, 8, 8);
-  const first = add(state, 'bow', 1, 9, 8);
+  const first = add(state, 'potion', 1, 9, 8);
   const other = add(state, 'sword', 1, 8, 9);
   const base = structuredClone(state);
   base.research[0] = ['attack', 'onslaught'];
@@ -182,7 +194,7 @@ test('Recovery works once per mage per life even when splash defeats multiple un
   let state = field(['magic', 'magicReserve', 'recovery', 'alchemy', 'freshPrey']);
   const mage = add(state, 'potion', 0, 8, 8, { hp: 1 });
   add(state, 'bow', 1, 10, 8, { hp: 3 });
-  add(state, 'sword', 1, 10, 9, { hp: 1.5 });
+  add(state, 'sword', 1, 10, 9, { hp: 1.1 });
   add(state, 'bow', 1, 8, 10, { hp: 3 });
   const cast = cell => ({ type: 'ability', skill: 'splash', id: mage.id, cell });
   state = play(state, cast({ x: 10, y: 8 }));
@@ -254,7 +266,7 @@ test('bank, courier and site are distinct targets for attacks and area spells', 
   assert.equal(preview(state, sword, site).asset, true);
   assert.equal(play(state, strike(sword, site)).estates[1].disrupted, true);
   const splash = play(state, { type: 'ability', id: mage.id, skill: 'splash', cell: { x: 8, y: 17 } });
-  assert.equal(splash.estates[1].courier.hp, 8.4);
+  assert.equal(splash.estates[1].courier.hp, 8.9);
   assert.equal(splash.estates[1].bank.hp, 3);
   assert.equal(splash.estates[1].site.hp, 1);
   state = play(state, strike(sword, bank));

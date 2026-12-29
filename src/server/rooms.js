@@ -22,6 +22,7 @@ const previousPresets = {
 
 function restoreMatch(match) {
   for (const unit of match.units) {
+    if (unit.woodenShield) unit.shield = Math.min(unit.shield, units.guard.equipmentHp);
     if (unit.kind === 'potion') unit.hp = Math.min(unit.hp, units.potion.hp);
   }
   match.lockedDeckCards ??= [0, 1].map(owner => {

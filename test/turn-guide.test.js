@@ -42,6 +42,8 @@ test('summon availability agrees with legal targets for both sides and a full mi
     }
     assert.equal(hasSummon(state), false);
     state.mana[owner] = 3;
+    assert.equal(hasSummon(state), false);
+    state.mana[owner] = 4;
     assert.ok(hasSummon(state));
     state.pendingCounterattack = { owner: 1 - owner };
     assert.equal(hasSummon(state), false);

@@ -1,5 +1,5 @@
 import { units, weaponFor } from '../data/units.js';
-import { healingFactor } from './siege.js';
+import { healingFactor, siegeDamage } from './siege.js';
 import { owns } from './research.js';
 
 // Keep combat at tenths of an HP even when a decimal arrives just below its
@@ -16,7 +16,7 @@ export function attackDamage(state, actor, range = 1, baseDamage) {
 }
 
 export function previewHit(target, damage) {
-  const incoming = Math.max(0, tenths(damage) - (target.guarding ? 10 : 0));
+  const incoming = Math.max(0, tenths(damage) - (target.guarding ? 20 : 0));
   const shield = tenths(target.shield ?? 0);
   const resistance = target.shieldLevel >= 2 ? 2 : 1;
   const absorbed = Math.min(shield * resistance, incoming);
@@ -53,7 +53,7 @@ function applyHit(state, target, hit) {
 
 // Siege damage can be blocked, but has no attacker for reflection or kill bonuses.
 export function hitGarrison(state, unit) {
-  applyHit(state, unit, previewHit(unit, 1));
+  applyHit(state, unit, previewHit(unit, siegeDamage(state, unit.owner)));
 }
 
 export function hitUnit(state, actor, target, damage) {

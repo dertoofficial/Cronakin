@@ -2,9 +2,17 @@
 // node tools/balance-arena.mjs results.json 6 economy 6  (or base / finals / paired).
 import { capacity, miningPaused, estate, expansionClear } from '../src/game/infrastructure.js';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
-import { writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { cached, fingerprint, report, save } from './arena-report.mjs';
+const options = process.argv.slice(5).filter(arg => arg.startsWith('--'));
+const option = key => options.find(arg => arg.startsWith('--' + key + '='))?.split('=')[1];
+const offset = Number(option('offset') ?? 0);
+const focus = option('focus');
+const policy = option('policy') ?? 'atk';
+const stall = process.argv[4] === 'stall';
+const roster = process.argv[4] === 'roster';
 import {
-  applyCommand,
+  applyCommand, advanceSimulation,
   createMatch,
   listBoardTargets,
   roundNumber,
@@ -35,7 +43,7 @@ const tech = {
   chip: ['defense', 'attack', 'counterattack'],
 };
 const duel = process.argv[4] === 'duel';
-const paired = duel || process.argv[4] === 'paired';
+const paired = roster || stall || duel || process.argv[4] === 'paired';
 const economy = paired || process.argv[4] === 'economy';
 const defenders = ['keep', 'foundry', 'garrison', 'poor', 'sortie'];
 const attackers = [
@@ -82,7 +90,7 @@ if (economy) {
 }
 // Matched rotations. The two sides in each comparison have identical combat
 // cards, attack research priorities and lane. Only access to mining differs.
-if (paired) {
+if (paired && !roster && !stall) {
   defenders.splice(0, defenders.length, 'sortie', 'foundry');
   attackers.length = 0;
   for (const key of ['classic', 'siege', 'line', 'vanguard', 'infantry', 'archers']) {
@@ -93,11 +101,34 @@ if (paired) {
     tech[alt] = tech[key];
   }
 }
+if (roster || stall) {
+  for (const key of Object.keys(plans)) delete plans[key];
+  defenders.length = attackers.length = 0;
+  for (const kind of ['sword','guard','bow','potion','spear']) {
+    for (const mining of [true, false]) {
+      const id = kind + (mining ? '+' : '-');
+      attackers.push(id);
+      plans[id] = kind === 'sword' ? [kind] : [kind, 'sword'];
+      if (!mining) noMiner.push(id);
+      tech[id] = policy === 'def' ? ['defense', 'attack', 'counterattack', 'shield2', 'onslaught'] : tech.storm;
+    }
+  }
+  if (stall) {
+    Object.assign(plans, {
+      swarm: ['sword'], reload: ['bow','sword'], bunker: ['potion','sword','bow'],
+      decoy: ['sword','bow','guard'], sortie: ['sword','bow','potion'],
+    });
+    defenders.push('swarm','reload','bunker','decoy','sortie');
+    for (const id of defenders) tech[id] = tech.foundry;
+  }
+}
 const spawns = thrones.map((home, p) =>
   Array.from({ length: 80 }, (_, i) => ({ x: i % 20, y: Math.floor(i / 20) + 16 * p })).filter(
     (c) => canSummonAt(c, p, 'sword') && c.x > 2,
   ),
 );
+const execute = process.argv.includes('--snapshot') ? applyCommand : advanceSimulation;
+
 function game(seed, first, a, b) {
   let s = createMatch(seed);
   s.turn = first;
@@ -118,13 +149,18 @@ function game(seed, first, a, b) {
       firstFight: 0,
     };
 
+  const siege = stall ? { attacker: +defenders.includes(a), pressure: 0, reinforcements: 0, blockade: 0 } : null;
+  if (stall) stats.siege = siege;
+  let streak = 0;
   const at = (id) => s.units.find((u) => u.id === id);
   function act(command, player = s.turn) {
-    const result = applyCommand(s, command, player);
+    const result = execute(s, command, player);
     if (!result.ok) throw Error(JSON.stringify([result.message, command, stats]));
     const before = s;
     s = result.state;
     const turn = roundNumber(before);
+    if (stall && command.type === 'summon' && player !== siege.attacker && siege.pressure && command.kind !== 'miner')
+      siege.reinforcements++;
     if (command.type === 'attack' || command.skill === 'splash' || command.skill === 'shieldThrow')
       stats.firstFight ||= turn;
     if (command.type === 'summon' && command.kind === 'miner')
@@ -167,6 +203,13 @@ function game(seed, first, a, b) {
       home = thrones[p],
       goal = thrones[1 - p],
       round = roundNumber(s);
+    if (stall && p === siege.attacker) {
+      if (s.blockade === 1 - p) siege.blockade++;
+      const sustained = !s.walls[1 - p] && s.units.filter(u =>
+        u.owner === p && u.kind !== 'miner' && (p ? u.y < 10 : u.y >= 10)).length >= 2;
+      streak = sustained ? streak + 1 : 0;
+      if (streak >= 2 && round <= 32) siege.pressure ||= round;
+    }
     const enemies = () => s.units.filter((u) => u.owner !== p);
     const allies = () => s.units.filter((u) => u.owner === p);
     const close = enemies()
@@ -183,22 +226,28 @@ function game(seed, first, a, b) {
         Math.abs(c.x - (['raid', 'flank'].includes(style) ? 3 : 9)) *
           (['raid', 'flank'].includes(style) ? 6 : 1) +
         (close ? 100 - 15 * d(c, close) : 0);
-      const cell =
-        kind === 'miner'
-          ? [0, 1, 2, 3, 4, 5]
-              .slice(0, capacity(s, p))
-              .map((i) => ({ x: i % 3, y: i < 3 ? (p ? 16 : 3) : p ? 18 : 1 }))
-              .find(free)
-          : spawns[p]
-              .filter((c) => free(c) && !contestedSummon(s, p, c))
-              .sort((l, r) => quality(r) - quality(l))[0];
+      let cell, best = -Infinity;
+      if (kind === 'miner') {
+        for (let i = 0; i < capacity(s, p); i++) {
+          const c = { x: i % 3, y: i < 3 ? (p ? 16 : 3) : p ? 18 : 1 };
+          if (free(c)) { cell = c; break; }
+        }
+      } else {
+        for (const c of spawns[p]) {
+          const score = quality(c);
+          if (score > best && free(c) && !contestedSummon(s, p, c)) {
+            best = score;
+            cell = c;
+          }
+        }
+      }
       if (!cell) return false;
       act({ type: 'summon', kind, cell });
       return true;
     };
     const researched = (t) => s.research[p].includes(t);
     const money = () => s.mana[p];
-    const expand = ['foundry', 'garrison', 'sortie'].includes(style);
+    const expand = ['foundry', 'garrison', 'sortie', 'reload', 'bunker', 'decoy'].includes(style) && economy;
     if (economy && !noMiner.includes(style) && round <= 36) {
       const side = () => estate(s, p);
       const buy = (direction) => act({ type: 'research', direction });
@@ -240,8 +289,11 @@ function game(seed, first, a, b) {
         act({ type: 'research', direction: project });
     }
     const rotation = plans[style];
+    const goalTech = (roster || stall) && !defenders.includes(style) && tech[style].find(t => !researched(t));
+    const saveMana = goalTech && policy !== 'auto' && !close && (noMiner.includes(style) || researched('economy')) &&
+      money() < (technologies[goalTech]?.cost ?? 5) && round >= 5 && round <= 16 && round % 2 === 1;
     while (
-      money() >= 2 &&
+      !saveMana && money() >= 2 &&
       allies().length < (economy ? 30 : 19) &&
       !(expand && !estate(s, p).site && !estate(s, p).expanded && !close)
     ) {
@@ -257,6 +309,7 @@ function game(seed, first, a, b) {
     const army = allies()
       .filter((u) => u.kind !== 'miner')
       .sort((l, r) => d(l, goal) - d(r, goal));
+    const scout = style === 'decoy' ? army[0]?.id : null;
     for (const { id } of army) {
       if (s.winner !== null) break;
       if (round === 1) break;
@@ -265,6 +318,13 @@ function game(seed, first, a, b) {
       const skill = (skill, cell) => act({ type: 'ability', skill, id, cell });
       const ready = (k) => !at(id).cooldowns[k];
       const nearby = enemies().filter((e) => d(e, u) <= 4 && !wallBlocksShot(s, u, e));
+      if ((roster || stall) && u.kind === 'spear' && !defend && ready('vault') && !nearby.some(e => d(e,u) <= 2)) {
+        const jump = [...listBoardTargets(s, {unitId:id, skill:'vault'}).values()]
+          .find(t => d(t.command.cell,goal) < d(u,goal));
+        if (jump) act(jump.command);
+        u = at(id);
+        if (!u) continue;
+      }
       if (u.kind === 'sword' && ready('guard') && nearby.length) skill('guard');
       if (u.kind === 'bow' && ready('aim') && nearby.length) skill('aim');
       if (u.kind === 'potion') {
@@ -312,7 +372,7 @@ function game(seed, first, a, b) {
       for (let repeat = 0; repeat < 3; repeat++) {
         u = at(id);
         if (!u || (u.spent && !u.onslaughtTargetId)) break;
-        const protect = defend || (close && d(u, home) <= 5);
+        const protect = (defend && scout !== id) || (close && d(u, home) <= 5);
         const dest = protect
           ? (close ?? { x: 9 + (id % 5) - 2, y: p ? 16 : 3 })
           : ['raid', 'flank'].includes(style) && s.walls[1 - p]
@@ -333,7 +393,7 @@ function game(seed, first, a, b) {
                 : 250 + (!z.remaining ? 120 : 0) + z.damage + (!d(c, home) ? 500 : 0);
           } else if (d(u, goal) && !u.onWall) {
             score = !d(c, goal) ? 900 : priority(c) - priority(u);
-            if (defend && d(c, home) > 4) score = -1;
+            if (defend && scout !== id && d(c, home) > 4) score = -1;
           }
           if (score > best) {
             best = score;
@@ -376,37 +436,49 @@ if (finals) {
   for (const k of Object.keys(plans)) if (!shortlist.includes(k)) delete plans[k];
 }
 if (isMainThread) {
-  const [file, n, filter = 'base', count = '7'] = process.argv.slice(2);
+  const [file, n, filter = 'base', count = String(Math.max(1, Math.min(8, availableParallelism() - 1)))] =
+    process.argv.slice(2).filter(arg => !arg.startsWith('--'));
+  const started = performance.now();
   if (
     !file ||
-    !['base', 'finals', 'paired', 'economy', 'duel'].includes(filter) ||
+    !['base', 'finals', 'paired', 'economy', 'duel', 'roster', 'stall'].includes(filter) ||
+    !['auto','def','atk'].includes(policy) || !Number.isSafeInteger(offset) || offset < 0 ||
+    options.some(arg => !/^--(snapshot|reuse|offset=\d+|focus=[\w+-]+|policy=\w+)$/.test(arg)) ||
     ![n, count].every((v) => Number.isSafeInteger(+v) && +v > 0) ||
     +count > 32
   ) {
     throw Error(
-      'Usage: node tools/balance-arena.mjs file.json mapCount base|finals|economy|paired|duel [workers 1..32]',
+      'Usage: node tools/balance-arena.mjs file.json mapCount base|finals|economy|paired|duel|roster|stall [workers 1..32] [--offset=N --focus=ID --policy=atk|def|auto --reuse --snapshot]',
     );
   }
   const names = Object.keys(plans).filter((k) => units[plans[k][0]]);
+  const key = options.includes('--reuse') ? fingerprint([n, filter, options]) : null;
+  function finish(rows, reused) {
+    console.log(JSON.stringify({...report(rows), reused, seconds: +((performance.now()-started)/1000).toFixed(3)}));
+  }
+  const existing = cached(file, key);
+  if (existing) { finish(existing, true); process.exit(0); }
   const jobs = [];
   for (const [i, a] of names.entries())
     for (const b of names.slice(i)) {
       if (
+        (focus && a !== focus && b !== focus) ||
         (duel && b !== a + '-free') ||
-        (!duel && economy &&
+        (!duel && !roster && economy &&
         !((attackers.includes(a) && defenders.includes(b)) || (attackers.includes(b) && defenders.includes(a))))
       )
         continue;
       for (let j = 1; j <= Number(n); j++)
         for (const first of [0, 1]) {
-          const seed = finals ? 7919 * j + 187233 : 1703 * j;
+          const seed = finals ? 7919 * (offset + j) + 187233 : 1703 * (offset + j);
           jobs.push([seed, first, a, b]);
           if (a !== b) jobs.push([seed, first, b, a]);
         }
     }
+  if (!jobs.length) throw Error('No matching games. Available strategies: ' + names.join(', '));
   let index = 0;
   const rows = [];
-  for (let i = 0; i < Number(count); i++) {
+  for (let i = 0; i < Math.min(Number(count), Math.ceil(jobs.length / 4)); i++) {
     const w = new Worker(new URL(import.meta.url), { workerData: true, argv: process.argv.slice(2) });
     const send = () => {
       if (index >= jobs.length) w.postMessage(null);
@@ -419,7 +491,8 @@ if (isMainThread) {
         rows.sort(
           (a, b) => a.seed - b.seed || a.first - b.first || a.a.localeCompare(b.a) || a.b.localeCompare(b.b),
         );
-        writeFileSync(file, JSON.stringify(rows));
+        save(file, key, rows);
+        finish(rows, false);
       }
       send();
     });

@@ -120,7 +120,7 @@ test('both clients keep the same guard equipment after a lost reply, restart and
   const match = createMatch(1);
   match.turnNumber = 5;
   match.units = [0, 1].map(owner => ({
-    id: match.nextId++, kind: 'guard', owner, hp: 4, shield: 4, woodenShield: true,
+    id: match.nextId++, kind: 'guard', owner, hp: 5, shield: 3, woodenShield: true,
     x: 10 + 2 * owner, y: 10, worked: 0, cooldowns: {}, spent: false, summonedOnTurn: owner + 1,
   }));
   const tokens = ['a'.repeat(48), 'b'.repeat(48)];
@@ -133,7 +133,7 @@ test('both clients keep the same guard equipment after a lost reply, restart and
     command: { type: 'ability', skill: 'shieldThrow', id: 1, cell: { x: 12, y: 10 } },
   };
   const result = await request(path + '/command', tokens[0], order);
-  assert.equal(result.match.units[1].hp, 4);
+  assert.equal(result.match.units[1].hp, 5);
   assert.equal(result.match.units[1].woodenShield, undefined);
   assert.equal(result.match.units[0].cooldowns.shieldThrow, 4);
   await restart();

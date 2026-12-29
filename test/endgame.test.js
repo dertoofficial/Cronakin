@@ -162,14 +162,14 @@ test('a siege needs two survivors and an uncontested advance, and is checked aft
   add(s, 'miner', 1, { x: 0, y: 16 }, 3);
   add(s, 'miner', 1, { x: 1, y: 16 }, 3);
   const guard = add(s, 'guard', 1, { x: 7, y: 17 }, 4);
-  Object.assign(guard, { woodenShield: true, shield: 4 });
+  Object.assign(guard, { woodenShield: true, shield: 3 });
   add(s, 'bow', 1, { x: 6, y: 17 }, 1);
   const sword = add(s, 'sword', 1, { x: 8, y: 17 });
   assert.equal(blockadeTarget(s, 0), null);
   const besieged = play(s);
   assert.equal(besieged.blockade, 1);
   assert.equal(besieged.mana[0], 3); // base, field presence and empty mine
-  assert.equal(besieged.units.find((u) => u.kind === 'guard').shield, 3);
+  assert.equal(besieged.units.find((u) => u.kind === 'guard').shield, 2);
   assert.equal(besieged.units.find((u) => u.id === sword.id).hp, 4);
   assert.equal(
     besieged.units.some((u) => u.kind === 'bow'),
@@ -188,6 +188,55 @@ test('a siege needs two survivors and an uncontested advance, and is checked aft
   assert.equal(lone.blockade, null);
   sword.y = 9;
   assert.equal(play(s).blockade, null);
+});
+
+test('sustained pressure at the breach escalates symmetrically and resets on a sortie or retreat', () => {
+  for (const attacker of [0, 1]) {
+    const side = 1 - attacker;
+    let state = { ...field(30), turn:side };
+    const y = n => attacker ? 19 - n : n;
+    const lead = add(state, 'sword', attacker, {x:3, y:y(12)});
+    add(state, 'sword', attacker, {x:5, y:y(10)});
+    const defender = add(state, 'sword', side, {x:8, y:y(17)});
+    const worker = add(state, 'miner', side, {x:1, y:y(16)}, 3);
+    for (const [i, damage] of [1,1,2,2,3,3].entries()) {
+      state.units.find(u => u.id === defender.id).hp = 5;
+      const attack = play(state);
+      assert.equal(attack.siegeTurns[side], Math.min(i+1,5));
+      assert.equal(attack.units.find(u => u.id === defender.id).hp, 5-damage);
+      assert.equal(attack.units.find(u => u.id === worker.id)?.hp ?? 3, 3);
+      assert.equal(state.units.find(u => u.id === defender.id).hp, 5);
+      state = play(attack);
+    }
+    state.units.find(u => u.id === lead.id).y = y(11);
+    const midpoint = play(state);
+    assert.equal(midpoint.blockade, side);
+    assert.equal(midpoint.siegeTurns[side], 0);
+    state.units.find(u => u.id === defender.id).y = y(9);
+    const broken = play(state);
+    assert.equal(broken.blockade, null);
+    assert.equal(broken.siegeTurns[side], 0);
+  }
+});
+
+test('the second player receives forecasted bonuses in rounds four and seven, in either colour', () => {
+  for (const side of [0, 1]) {
+    const before = { ...field(7), turn:1-side, mana:[0,0] };
+    assert.equal(nextMana(before, side), 2);
+    assert.equal(turnIncome(before, side, 6), 1);
+    const next = play(before);
+    assert.equal(next.mana[side], 2);
+    assert.equal(turnIncome(next, 1-side, 9), 1);
+    assert.equal(turnIncome(next, side, 10), 1);
+    assert.equal(turnIncome(next, side, 14), 3);
+    const seventh = { ...before, turnNumber: 13 };
+    assert.equal(nextMana(seventh, side), 3);
+    assert.equal(play(seventh).mana[side], 3);
+    assert.equal(turnIncome(next, 1 - side, 13), 2);
+    assert.equal(turnIncome(next, side, 16), 2);
+    before.mana[side] = 14;
+    assert.equal(play(before).mana[side], 15);
+  }
 });
 
 test('supply payments cannot stack with working or paused miners or bypass a blockade', () => {

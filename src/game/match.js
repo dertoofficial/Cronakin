@@ -1,4 +1,4 @@
-import { advanceCount, blockadeTarget, erosionRound, lastRound, roundNumber, siegeStartRound, recruitmentCost, resolveSiege, scorePosition } from './siege.js';
+import { advanceCount, updateBlockade, siegeDamage, erosionRound, lastRound, roundNumber, siegeStartRound, recruitmentCost, resolveSiege, scorePosition } from './siege.js';
 import { canBreachWall, decks, defaultDeck, equipmentFor, units, validDeckCards, weaponFor } from '../data/units.js';
 import {
   canSummonAt, cellKey, createOre, distance, inside, isMine, isWallPost, kingdomOwner, size, thrones,
@@ -50,19 +50,20 @@ export function incomeSources(state, owner, turn = state.turnNumber) {
   const blockaded = state.blockade === owner;
   const mining = blockaded ? Math.min(1, workers) : workers * minerYield(state, owner);
   const front = Number(!blockaded && advanceCount(state, owner) > 0);
-    // A deck without miners can live off its supply train. Switching the deck
+  // A deck without miners can live off its supply train. Switching the deck
   // cannot combine this payment with active workers or paused construction shifts.
   let relief = 0;
   if (!blockaded && !minerCount(state, owner)) {
     if (!deckFor(state, owner).cards.includes('miner')) relief = turn >= 7 ? 4 : 0;
     else if (turn >= 11) relief = 1;
   }
-  return { mining, front, relief, blockaded };
+  // Even turns belong to the second player, regardless of colour.
+  return { mining, front, relief, blockaded, initiative: Number(turn === 8 || turn === 14) };
 }
 
 export function turnIncome(state, owner, turn = state.turnNumber) {
-  const { mining, front, relief } = incomeSources(state, owner, turn);
-  return 1 + mining + front + relief;
+  const { mining, front, relief, initiative } = incomeSources(state, owner, turn);
+  return 1 + mining + front + relief + initiative;
 }
 export const nextOwnerTurn = (state, owner) => state.turnNumber + (state.turn === owner ? 2 : 1);
 export function nextMana(state, owner, turn = nextOwnerTurn(state, owner)) {
@@ -81,13 +82,13 @@ function startTurn(state, owner) {
     (state.turnNumber > 2 ? turnIncome(state, owner) : 0));
   // The penalty was earned at the start of the opponent's turn. Pay it once,
   // then evaluate the other side. Never apply damage from a preview or a poll.
-  state.blockade = blockadeTarget(state, owner);
+  updateBlockade(state, owner);
   if (state.blockade !== null) {
     for (const u of state.units) {
       if (u.owner === state.blockade && !units[u.kind].passive && kingdomOwner(u) === u.owner) hitGarrison(state, u);
     }
     removeDefeated(state);
-    state.lastEvent = 'Блокада · удар по гарнизону, добыча ограничена одной маной.';
+    state.lastEvent = `Блокада · удар по гарнизону на ${siegeDamage(state, state.blockade)} HP. Шахта даст до 1 маны.`;
   }
   // Bank withdrawals may wait for space, but an earned shift cannot be carried over.
   startEstateTurn(state, owner);
@@ -182,13 +183,16 @@ export function counterattackPreview(state) {
 
 function indexPositions(state) {
   const assets = new Map(assetList(state).map(asset => [cellKey(asset), asset]));
-  return {
-    assets,
-    units: new Map(state.units.map(unit => [cellKey(unit), unit])),
-    actors: new Map(state.units.map(unit => [unit.id, unit])),
-    ore: new Set([...state.ore.map(cellKey), ...assets.keys()]),
-    miners: minerCount(state, state.turn),
-  };
+  const positions = new Map(), actors = new Map();
+  let miners = 0;
+  for (const unit of state.units) {
+    positions.set(cellKey(unit), unit);
+    actors.set(unit.id, unit);
+    if (unit.owner === state.turn && unit.kind === 'miner') miners++;
+  }
+  const ore = new Set(state.ore.map(cellKey));
+  for (const key of assets.keys()) ore.add(key);
+  return { assets, units: positions, actors, ore, miners };
 }
 
 function inspectedAction(state, action, index) {
@@ -452,6 +456,17 @@ function finishAction(state) {
 }
 
 export function applyCommand(previous, command, player = previous.turn) {
+  return execute(previous, command, player, nextState);
+}
+
+// Workers own their matches exclusively. Never keep or reuse an input snapshot
+// after this call. Wall erosion and combat cues still read the previous values.
+const consumeSnapshot = state => ({ ...state, walls: state.walls.slice() });
+export function advanceSimulation(previous, command, player = previous.turn) {
+  return execute(previous, command, player, consumeSnapshot);
+}
+
+function execute(previous, command, player, copy) {
   if (player !== 0 && player !== 1) return invalid('Неизвестное королевство.');
   if (command.type === 'surrender') {
     if (previous.winner !== null) return invalid('Матч завершён.');
@@ -459,7 +474,7 @@ export function applyCommand(previous, command, player = previous.turn) {
     delete state.pendingCounterattack;
     return { ok: true, state };
   }
-  if (command.type === 'counterattack') return resolveCounterattack(previous, command, player);
+  if (command.type === 'counterattack') return resolveCounterattack(previous, command, player, copy);
   if (previous.pendingCounterattack) return invalid('Дождись решения о контратаке.');
   if (command.type === 'research') {
     const result = buyResearch(previous, player, command.direction);
@@ -484,12 +499,12 @@ export function applyCommand(previous, command, player = previous.turn) {
   if (player !== previous.turn) return invalid('Дождись своего хода.');
   if (previous.winner !== null) return invalid('Матч завершён.');
   if (command.type === 'estate') return estateCommand(previous, command, deckFor(previous, player).cards);
-  const plan = inspectedAction(previous, command, indexPositions(previous));
+  const plan = inspectedAction(previous, command, command.type === 'end' ? null : indexPositions(previous));
   if (!plan.ok) return plan;
   if (plan.garrison) {
     return estateCommand(previous, { order: 'recruit', cell: plan.garrison, kind: command.kind }, deckFor(previous, player).cards);
   }
-  const state = nextState(previous);
+  const state = copy(previous);
   const owner = state.turn;
   const { type, cell } = command;
   if (state.deckLocked) state.deckLocked[owner] = true;
@@ -678,14 +693,14 @@ function strikeUnit(state, actor, target, plan) {
   return true;
 }
 
-function resolveCounterattack(previous, command, player) {
+function resolveCounterattack(previous, command, player, copy) {
   const pending = previous.pendingCounterattack;
   if (previous.winner !== null || !pending || pending.seq !== command.seq) return invalid('Ответ больше недоступен.');
   if (pending.owner !== player) return invalid('Решение о контратаке принимает защитник.');
   if (typeof command.strike !== 'boolean') return invalid('Выбери ответный удар или пропуск.');
   const plan = command.strike ? counterattackPreview(previous) : null;
   if (command.strike && !plan) return invalid('Ответный удар больше недоступен.');
-  const state = nextState(previous);
+  const state = copy(previous);
   delete state.pendingCounterattack;
   if (!plan) {
     state.lastEvent = 'Защитник пропустил контратаку.';

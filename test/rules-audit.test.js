@@ -192,10 +192,10 @@ test('an area potion deals three in the centre, 1.5 to neighbours, and respects 
   const splash = cast(mage, 'splash', {x:6, y:14});
   const hit = play(s, splash);
   assert.equal(at(hit, centre).hp, 2);
-  assert.equal(at(hit, edge).hp, 3.5);
+  assert.equal(at(hit, edge).hp, 4);
   assert.equal(at(hit, ally).hp, 5);
   assert.equal(at(hit, sheltered).hp, 5);
   assert.equal(at(hit, mage).spent, true);
   s.walls[1] = 0;
-  assert.equal(at(play(s, splash), sheltered).hp, 3.5);
+  assert.equal(at(play(s, splash), sheltered).hp, 4);
 });
